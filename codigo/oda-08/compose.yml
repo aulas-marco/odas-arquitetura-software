@@ -1,0 +1,85 @@
+# ODA 08: borda de governança com duas instâncias de Elegibilidade, sem banco de dados.
+x-elegibilidade: &elegibilidade
+  build: ./elegibilidade
+  environment: &elegibilidade-env
+    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+  depends_on:
+    otel-collector:
+      condition: service_healthy
+  networks: [application-net]
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+    interval: 2s
+    timeout: 3s
+    retries: 15
+
+services:
+  elegibilidade-a:
+    <<: *elegibilidade
+    environment:
+      <<: *elegibilidade-env
+      INSTANCIA: a
+
+  elegibilidade-b:
+    <<: *elegibilidade
+    environment:
+      <<: *elegibilidade-env
+      INSTANCIA: b
+    ports:
+      # Porta administrativa só para a demonstração (POST /falhar).
+      - "${ELEGIBILIDADE_B_PORT:-18102}:8000"
+
+  kong:
+    build: ./kong
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_TRACING_INSTRUMENTATIONS: request
+      KONG_PROXY_ACCESS_LOG: "off"
+      KONG_ADMIN_ACCESS_LOG: "off"
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: "off"
+      # Um único processo de trabalho: os contadores do healthcheck passivo ficam em um só lugar.
+      KONG_NGINX_WORKER_PROCESSES: "1"
+    ports:
+      - "${GATEWAY_PORT:-18000}:8000"
+    depends_on:
+      elegibilidade-a:
+        condition: service_healthy
+      elegibilidade-b:
+        condition: service_healthy
+      otel-collector:
+        condition: service_healthy
+    networks: [application-net]
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  otel-collector:
+    build: ./observabilidade
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    networks: [application-net]
+    healthcheck:
+      test: ["CMD", "/otelcol-contrib", "--version"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "${JAEGER_PORT:-16686}:16686"
+    networks: [application-net]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:16686/"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+networks:
+  application-net:

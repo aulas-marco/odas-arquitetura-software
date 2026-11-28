@@ -1,0 +1,173 @@
+ Image oda-08-kong Building 
+ Image oda-08-otel-collector Building 
+ Image oda-08-elegibilidade-a Building 
+ Image oda-08-elegibilidade-b Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.23kB done
+#1 DONE 0.0s
+
+#2 [elegibilidade-b internal] load build definition from Dockerfile
+#2 transferring dockerfile: 429B done
+#2 DONE 0.0s
+
+#3 [kong internal] load build definition from Dockerfile
+#3 transferring dockerfile: 83B done
+#3 DONE 0.0s
+
+#4 [otel-collector internal] load build definition from Dockerfile
+#4 transferring dockerfile: 145B done
+#4 DONE 0.0s
+
+#5 [elegibilidade-b internal] load metadata for docker.io/library/python:3.12-slim
+#5 ...
+
+#6 [otel-collector internal] load metadata for docker.io/otel/opentelemetry-collector-contrib:0.111.0
+#6 DONE 0.6s
+
+#7 [kong internal] load metadata for docker.io/library/kong:3.9.1
+#7 DONE 0.6s
+
+#8 [otel-collector internal] load .dockerignore
+#8 transferring context: 2B done
+#8 DONE 0.0s
+
+#5 [elegibilidade-b internal] load metadata for docker.io/library/python:3.12-slim
+#5 DONE 0.6s
+
+#9 [kong internal] load .dockerignore
+#9 transferring context: 2B done
+#9 DONE 0.0s
+
+#10 [elegibilidade-b internal] load .dockerignore
+#10 transferring context: 2B done
+#10 DONE 0.0s
+
+#11 [otel-collector internal] load build context
+#11 transferring context: 40B done
+#11 DONE 0.0s
+
+#12 [kong internal] load build context
+#12 transferring context: 30B done
+#12 DONE 0.0s
+
+#13 [otel-collector 1/2] FROM docker.io/otel/opentelemetry-collector-contrib:0.111.0@sha256:a2a52e43c1a80aa94120ad78c2db68780eb90e6d11c8db5b3ce2f6a0cc6b5029
+#13 resolve docker.io/otel/opentelemetry-collector-contrib:0.111.0@sha256:a2a52e43c1a80aa94120ad78c2db68780eb90e6d11c8db5b3ce2f6a0cc6b5029 0.0s done
+#13 DONE 0.0s
+
+#14 [otel-collector 2/2] COPY otel-collector.yml /etc/otelcol-contrib/config.yaml
+#14 CACHED
+
+#15 [kong 1/2] FROM docker.io/library/kong:3.9.1@sha256:76c14b93e989f7f4418039f7f9789ca32564016211c86ac1a18022f4788e7b9c
+#15 resolve docker.io/library/kong:3.9.1@sha256:76c14b93e989f7f4418039f7f9789ca32564016211c86ac1a18022f4788e7b9c 0.0s done
+#15 DONE 0.0s
+
+#16 [kong 2/2] COPY kong.yml /kong/kong.yml
+#16 CACHED
+
+#17 [elegibilidade-b 1/5] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#17 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#17 DONE 0.0s
+
+#18 [elegibilidade-b internal] load build context
+#18 transferring context: 28B done
+#18 DONE 0.0s
+
+#19 [elegibilidade-a 4/5] COPY app.py ./
+#19 CACHED
+
+#20 [elegibilidade-a 2/5] WORKDIR /app
+#20 CACHED
+
+#21 [elegibilidade-a 3/5] RUN python -m pip install --no-cache-dir     fastapi==0.165.0     uvicorn==0.55.0     opentelemetry-sdk==1.45.2     opentelemetry-exporter-otlp-proto-http==1.45.2
+#21 CACHED
+
+#22 [elegibilidade-a 5/5] RUN useradd --create-home --uid 10001 app
+#22 CACHED
+
+#23 [otel-collector] exporting to image
+#23 exporting layers done
+#23 exporting manifest sha256:75a5976afd599adcd736c879ec3fc888bbe0ce3080ec75ecab17c9cba075b2ba done
+#23 exporting config sha256:1ea3c84c402eabe2febaf2b497c13b2b51f4181e8acbe04e12e7386d30457117 done
+#23 exporting attestation manifest sha256:cac4176b99b5de75ddd21c86ec01bf79521e23f0838df15b0bebb28d8ef4c76d 0.0s done
+#23 exporting manifest list sha256:41538194e9ae7e8e8ecd7b8ccf70717fa3e82437d032cf8312668adcfc68c12a done
+#23 naming to docker.io/library/oda-08-otel-collector:latest done
+#23 unpacking to docker.io/library/oda-08-otel-collector:latest done
+#23 DONE 0.0s
+
+#24 [kong] exporting to image
+#24 exporting layers done
+#24 exporting manifest sha256:9a4a6cf6075e14e770106dc45d8ce07886540e3ac94071474ff4937c20ddb895 done
+#24 exporting config sha256:94380dfd4961ffa366501e2b74c3e0ac764d15b1d8d646ffbcaef7e53ab49c1d done
+#24 exporting attestation manifest sha256:5caa5ce11af164fe240c21d6b1016c91a777b882c748becff22b7d9bd95f4ea0 0.0s done
+#24 exporting manifest list sha256:03f67031fa75fc84a0c45dab05def4c4d06d0b93132c3254fba7cc42350e1f96 done
+#24 naming to docker.io/library/oda-08-kong:latest done
+#24 unpacking to docker.io/library/oda-08-kong:latest done
+#24 DONE 0.0s
+
+#25 [elegibilidade-a] exporting to image
+#25 exporting layers done
+#25 exporting manifest sha256:1ded309103f042e463d5204f9b6213584f2de6226edec8bb6ae1a7dd15d92f8f done
+#25 exporting config sha256:05c96447cb77161e863476ad224f1211986be58eda5ed46a6b9b8149ddfbb626 done
+#25 exporting attestation manifest sha256:b7cf437e784e265e187cc0877b042e49212d777b93061d0e9988e194de67f090 0.0s done
+#25 exporting manifest list sha256:7749c4f41acaf0a5d1c2bd501e0476a56951b7ab6f2bb4571176916fd79b5922 done
+#25 naming to docker.io/library/oda-08-elegibilidade-a:latest done
+#25 unpacking to docker.io/library/oda-08-elegibilidade-a:latest done
+#25 DONE 0.0s
+
+#26 [elegibilidade-b] exporting to image
+#26 exporting layers done
+#26 exporting manifest sha256:fee25b9fa66561d0f72a0dba2e198efdcfed41bcf5de2ed9f48d4ce739eace39 done
+#26 exporting config sha256:dce3b016e1cf1d717a65749e373cdfd6d10787c7c9f211e4df6d222dcd3ee1b4 done
+#26 exporting attestation manifest sha256:10016de617607970e35fd91ea74364eb85aa9a9412af1349c8380eefe390eb8a 0.0s done
+#26 exporting manifest list sha256:0f050644613e5b5bf4dc9926979f69d727bf119648b91885cfc9da79b61f661a done
+#26 naming to docker.io/library/oda-08-elegibilidade-b:latest done
+#26 unpacking to docker.io/library/oda-08-elegibilidade-b:latest done
+#26 DONE 0.1s
+
+#27 [otel-collector] resolving provenance for metadata file
+#27 DONE 0.0s
+
+#28 [kong] resolving provenance for metadata file
+#28 DONE 0.0s
+
+#29 [elegibilidade-b] resolving provenance for metadata file
+#29 DONE 0.0s
+
+#30 [elegibilidade-a] resolving provenance for metadata file
+#30 DONE 0.0s
+ Image oda-08-otel-collector Built 
+ Image oda-08-elegibilidade-b Built 
+ Image oda-08-elegibilidade-a Built 
+ Image oda-08-kong Built 
+ Network oda-08_application-net Creating 
+ Network oda-08_application-net Created 
+ Container oda-08-otel-collector-1 Creating 
+ Container oda-08-jaeger-1 Creating 
+ Container oda-08-otel-collector-1 Created 
+ Container oda-08-elegibilidade-b-1 Creating 
+ Container oda-08-elegibilidade-a-1 Creating 
+ Container oda-08-jaeger-1 Created 
+ Container oda-08-elegibilidade-a-1 Created 
+ Container oda-08-elegibilidade-b-1 Created 
+ Container oda-08-kong-1 Creating 
+ Container oda-08-kong-1 Created 
+ Container oda-08-jaeger-1 Starting 
+ Container oda-08-otel-collector-1 Starting 
+ Container oda-08-jaeger-1 Started 
+ Container oda-08-otel-collector-1 Started 
+ Container oda-08-otel-collector-1 Waiting 
+ Container oda-08-otel-collector-1 Waiting 
+ Container oda-08-otel-collector-1 Healthy 
+ Container oda-08-otel-collector-1 Healthy 
+ Container oda-08-elegibilidade-b-1 Starting 
+ Container oda-08-elegibilidade-a-1 Starting 
+ Container oda-08-elegibilidade-a-1 Started 
+ Container oda-08-elegibilidade-b-1 Started 
+ Container oda-08-elegibilidade-b-1 Waiting 
+ Container oda-08-otel-collector-1 Waiting 
+ Container oda-08-elegibilidade-a-1 Waiting 
+ Container oda-08-otel-collector-1 Healthy 
+ Container oda-08-elegibilidade-b-1 Healthy 
+ Container oda-08-elegibilidade-a-1 Healthy 
+ Container oda-08-kong-1 Starting 
+ Container oda-08-kong-1 Started 

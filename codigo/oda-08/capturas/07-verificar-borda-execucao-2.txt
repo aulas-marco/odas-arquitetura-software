@@ -1,0 +1,31 @@
+
+[1] Sem chave
+  status 401 (esperado 401)
+
+[2] Chave válida, B-001
+  status 200, elegivel=True
+  X-Correlation-ID ecoado: ODA08-CORR-001
+  X-Instancia presente: True
+
+[3] B-002, plano vencido
+  status 200, elegivel=False, motivo=plano_vencido
+
+[4] Cota de 3 por segundo por consumidor
+  portal-parceiro, 6 chamadas: 3 com 200, 3 com 429
+  429 traz Retry-After=1, X-RateLimit-Limit-Second=3
+  atendimento-presencial em seguida: status 200 (cota separada)
+
+[5] Balanceamento round-robin
+  instâncias que responderam: ['a', 'b']
+
+[6] Healthcheck passivo com a instância b falhando
+  respostas 500 recebidas até a retirada: 3
+  6 chamadas seguintes: status [200], instâncias ['a']
+
+[7] Rastro distribuído no Jaeger
+  chamada com traceparent: status 200
+  elegibilidade: GET /elegibilidades/{beneficiario_id}
+  elegibilidade: fastapi.dependencies
+  elegibilidade: fastapi.endpoint
+  elegibilidade: fastapi.serialization
+  kong-gateway: kong

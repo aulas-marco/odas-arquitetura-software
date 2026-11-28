@@ -1,0 +1,6 @@
+NAME                       IMAGE                             COMMAND                  SERVICE           CREATED         STATUS                                     PORTS
+oda-08-elegibilidade-a-1   oda-08-elegibilidade-a            "python -m uvicorn a…"   elegibilidade-a   5 seconds ago   Up 2 seconds (healthy)                     8000/tcp
+oda-08-elegibilidade-b-1   oda-08-elegibilidade-b            "python -m uvicorn a…"   elegibilidade-b   5 seconds ago   Up 2 seconds (healthy)                     0.0.0.0:18102->8000/tcp, [::]:18102->8000/tcp
+oda-08-jaeger-1            jaegertracing/all-in-one:1.62.0   "/go/bin/all-in-one-…"   jaeger            5 seconds ago   Up 5 seconds (healthy)                     4317-4318/tcp, 5775/udp, 5778/tcp, 9411/tcp, 14250/tcp, 14268/tcp, 6831-6832/udp, 0.0.0.0:16686->16686/tcp, [::]:16686->16686/tcp
+oda-08-kong-1              oda-08-kong                       "/docker-entrypoint.…"   kong              5 seconds ago   Up Less than a second (health: starting)   8001/tcp, 8443-8444/tcp, 0.0.0.0:18000->8000/tcp, [::]:18000->8000/tcp
+oda-08-otel-collector-1    oda-08-otel-collector             "/otelcol-contrib --…"   otel-collector    5 seconds ago   Up 5 seconds (healthy)                     4317/tcp, 55678-55679/tcp
