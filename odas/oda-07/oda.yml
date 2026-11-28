@@ -1,0 +1,970 @@
+id: '07'
+titulo: Segurança na borda e local da política
+abas:
+- id: objetivo
+  titulo: Objetivo
+  blocos:
+  - tipo: legenda
+    texto: Esta ODA coloca um gateway escrito em Python na frente do serviço Elegibilidade da plataforma hospitalar e mostra
+      em que local cada política de borda é aplicada. A atividade dura 25 minutos distribuídos entre as quatro abas.
+  - tipo: glossario
+    texto: Os termos abaixo aparecem nas abas desta ODA na ordem em que surgem. Cada aba repete a explicação do termo no primeiro
+      uso, porque o aluno pode abrir qualquer aba diretamente.
+    itens:
+    - termo: Elegibilidade
+      definicao: Serviço que decide se um beneficiário pode usar o plano de saúde. A regra do plano vencido, que declara inelegível
+        o beneficiário cujo plano perdeu a vigência, pertence a esse serviço.
+    - termo: Portal parceiro
+      definicao: Sistema de uma empresa que tem contrato com o hospital e consulta a elegibilidade de beneficiários pela API
+        pública.
+    - termo: Atendimento presencial
+      definicao: Sistema que a recepção usa nas unidades do hospital para consultar a mesma API de Elegibilidade.
+    - termo: Borda
+      definicao: Limite entre a rede interna da organização e os consumidores que chamam as suas APIs de fora dela.
+      referencia:
+        rotulo: Material oficial · Segurança na borda
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#seguranca-na-borda
+    - termo: API gateway
+      definicao: Serviço que recebe as chamadas dos clientes externos e as encaminha aos serviços internos depois de aplicar
+        controles comuns a várias rotas.
+      referencia:
+        rotulo: Material oficial · API gateway
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#api-gateway-e-agregacao-de-respostas
+    - termo: Autenticação
+      definicao: Verificação da identidade de quem faz uma chamada, seja uma pessoa ou um sistema.
+      referencia:
+        rotulo: Material oficial · Autenticação e autorização
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#autenticacao-e-autorizacao
+    - termo: Autorização
+      definicao: Decisão sobre o que uma identidade já verificada pode fazer com um recurso específico.
+      referencia:
+        rotulo: Material oficial · Autenticação e autorização
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#autenticacao-e-autorizacao
+    - termo: Chave de API (API key)
+      definicao: Identificador secreto atribuído a um sistema consumidor e enviado em cada chamada, em geral num cabeçalho
+        HTTP.
+      referencia:
+        rotulo: Material oficial · API key
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#api-key
+    - termo: JWT (JSON Web Token)
+      definicao: Formato definido pela RFC 7519 para transportar afirmações sobre um sujeito, chamadas de claims, com uma
+        assinatura que permite conferir que o conteúdo não foi alterado.
+      referencia:
+        rotulo: Material oficial · JWT e assinatura
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#jwt-e-assinatura
+    - termo: Escopo
+      definicao: Rótulo que delimita o que um token de acesso permite ao cliente fazer, como o escopo `elegibilidade:ler`
+        exigido pela rota de consulta.
+      referencia:
+        rotulo: Material oficial · Escopo
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#escopo
+    - termo: Limitação de taxa (rate limiting)
+      definicao: Controle do número de chamadas que uma origem ou um consumidor pode fazer a uma API dentro de uma janela
+        de tempo.
+      referencia:
+        rotulo: Material oficial · Limitação de taxa
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#limitacao-de-taxa
+    - termo: Correlation ID
+      definicao: Identificador da operação que liga a resposta recebida pelo consumidor às linhas de log dos componentes que
+        trataram a chamada.
+    - termo: Aspecto transversal
+      definicao: Necessidade que aparece em muitos serviços sem pertencer à regra de negócio de nenhum deles, como o log estruturado
+        e a correlação.
+      referencia:
+        rotulo: Material oficial · Aspecto transversal
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#aspecto-transversal
+    - termo: Chassi de microsserviços
+      definicao: Biblioteca importada pelo serviço que implementa os aspectos transversais dentro do processo da aplicação.
+      referencia:
+        rotulo: Material oficial · Chassi de microsserviços
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#chassi-de-microsservicos
+    - termo: Sidecar
+      definicao: Processo auxiliar que roda ao lado de cada instância de serviço e aplica aspectos transversais fora do processo
+        da aplicação.
+      referencia:
+        rotulo: Material oficial · Sidecar
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#sidecar
+    - termo: BFF (backend for frontend)
+      definicao: Gateway dedicado a um único tipo de cliente e mantido pela equipe que desenvolve esse cliente.
+      referencia:
+        rotulo: Material oficial · Backend for frontend
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#backend-for-frontend
+    - termo: Service mesh
+      definicao: Camada de infraestrutura formada por sidecars que um plano de controle central configura para governar a
+        comunicação entre os serviços.
+      referencia:
+        rotulo: Material oficial · Service mesh
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#service-mesh
+  - tipo: conceito
+    titulo: Caso hospitalar desta ODA
+    texto: A plataforma de uma rede hospitalar fictícia atende pacientes de planos de saúde. Quando um médico pede um exame,
+      a recepção usa o sistema de atendimento presencial para perguntar ao serviço Elegibilidade se o beneficiário pode usar
+      o plano naquela data. O portal parceiro é o sistema de uma empresa com contrato com o hospital e consulta a mesma API.
+      O portal parceiro e o atendimento presencial chamam a rota pública `/hospital/elegibilidades/{id}`, atendida por um
+      gateway que identifica cada consumidor antes de encaminhar a chamada. O gateway autentica, confere o escopo e limita
+      as chamadas, enquanto a regra do plano vencido continua escrita só em Elegibilidade.
+  - tipo: diagrama
+    id: D-01
+    tipo_diagrama: Fluxo
+    titulo: Percurso da consulta de elegibilidade
+    mermaid: "flowchart TB\n    R[\"Recepção<br/>sistema de atendimento presencial\"] -->|\"chave de API\"| G[\"Gateway<br/>autenticação,\
+      \ escopo e limite\"]\n    P[\"Portal parceiro\"] -->|\"chave de API ou JWT\"| G\n    G -->|\"consulta aceita\"| E[\"\
+      Elegibilidade<br/>regra do plano vencido\"]\n    G -->|\"401, 403 ou 429\"| X[\"Recusa na borda\"]"
+  - tipo: checklist
+    titulo: Ao concluir, você poderá
+    itens:
+    - Distinguir em execução a recusa `401` por credencial ausente, inválida ou expirada da recusa `403` por escopo insuficiente.
+    - Explicar por que o gateway repassa o motivo `plano_vencido` sem interpretar a regra que o produz.
+    - Reconhecer na saída do programa o limite de três chamadas por segundo contado separadamente para cada consumidor.
+    - Comparar o gateway, o chassi e o sidecar como locais de aplicação da mesma política de correlação e log.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🧭 Como ter o código na sua máquina
+    texto: O código desta ODA está na pasta `codigo/oda-07/` do repositório `odas-arquitetura-software`, que quem concluiu
+      o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. Os programas desta ODA usam só a biblioteca
+      padrão do Python 3.11 ou mais recente e dispensam a instalação de bibliotecas. Os trechos exibidos nas abas vêm do commit
+      `669d58e`, que o botão Ver no GitHub de cada trecho abre no navegador.
+    links:
+    - rotulo: 'Módulo 0: preparação do ambiente'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
+    - rotulo: Repositório no GitHub, pasta codigo/oda-07 no commit 669d58e
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/669d58e/codigo/oda-07
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do Módulo 4 cobertas por esta ODA. A página Padrões e decisões mostra os programas
+      da pasta `codigo/oda-07` com a saída de uma execução local em Python 3.13.
+    links:
+    - rotulo: Material oficial · Gateway como borda técnica
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#gateway-como-borda-tecnica
+    - rotulo: Material oficial · Segurança na borda, padrões
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#seguranca-na-borda
+    - rotulo: Material oficial · Limite por origem e por consumidor
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#limite-por-origem-e-por-consumidor
+    - rotulo: Material oficial · Local da política
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#local-da-politica
+    - rotulo: Material oficial · Segurança na borda, conceitos
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#seguranca-na-borda
+    - rotulo: Material oficial · Locais da política
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#locais-da-politica
+- id: conceitos
+  titulo: Conceitos
+  blocos:
+  - tipo: legenda
+    texto: Esta aba retoma os conceitos expostos em aula e associa cada conceito a um trecho do código da pasta `codigo/oda-07`.
+      Os trechos servem de referência durante o Laboratório.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📂 Onde está o código
+    texto: Os arquivos desta aba ficam em `codigo/oda-07/` no repositório `odas-arquitetura-software`. O botão Ver no GitHub
+      de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
+      localiza qualquer arquivo pelo caminho exibido no trecho.
+    links:
+    - rotulo: Repositório no GitHub, pasta codigo/oda-07 no commit 669d58e
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/669d58e/codigo/oda-07
+  - tipo: conceito
+    titulo: Gateway na borda
+    texto: A borda é o limite entre a rede interna da organização e os consumidores que chamam as APIs de fora dela. O API
+      gateway é o serviço posto nessa borda que recebe as chamadas externas antes de qualquer serviço interno e aplica controles
+      comuns a várias rotas, como autenticação, limite de chamadas e correlação. O serviço chamado continua sendo a autoridade
+      que valida os dados e decide o estado de negócio.
+  - tipo: conceito
+    titulo: Regra de negócio no domínio
+    texto: O material oficial decide o local de uma regra pela informação de que ela precisa para ser aplicada. Uma regra
+      pertence ao serviço quando depende do vocabulário, do estado ou das exceções da capacidade, como a regra que declara
+      inelegível o beneficiário com plano vencido. Uma regra é candidata ao gateway quando independe do recurso consultado
+      e protege a entrada de vários serviços, como a recusa de chamadas sem credencial.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-07/elegibilidade.py
+    commit: 669d58e
+    contexto: O arquivo `elegibilidade.py` guarda os beneficiários sintéticos do serviço Elegibilidade. Nenhum arquivo do
+      gateway testa o valor `plano_vencido`, que só o serviço produz.
+    inicio: 13
+    linhas:
+    - '_BANCO = {  # dados sintéticos, acessíveis só a este serviço'
+    - '    "B-001": {"beneficiario_id": "B-001", "elegivel": True},'
+    - '    "B-002": {"beneficiario_id": "B-002", "elegivel": False, "motivo": "plano_vencido"},'
+    - '}'
+    anotacoes:
+    - linha: 15
+      texto: A regra do plano vencido é decidida aqui, no serviço dono do dado.
+  - tipo: conceito
+    titulo: Autenticação e autorização
+    texto: Autenticação é a verificação da identidade de quem faz uma chamada, seja uma pessoa ou um sistema. Autorização
+      é a decisão sobre o que essa identidade já verificada pode fazer com um recurso específico. No caso hospitalar, o gateway
+      faz a autenticação técnica que identifica a aplicação consumidora pela credencial apresentada na chamada. A autorização
+      de domínio fica em Elegibilidade, que decide se aquele consumidor pode consultar aquele beneficiário.
+  - tipo: conceito
+    titulo: Chave de API
+    texto: A chave de API, chamada em inglês de API key, é um valor secreto e longo que identifica a aplicação consumidora
+      e chega ao gateway no cabeçalho `apikey`. O gateway confere a chave numa tabela de chaves conhecidas, porque uma chave
+      comum não carrega prazo de validade nem lista de permissões. A remoção da chave dessa tabela revoga de imediato o acesso
+      do consumidor que a recebeu.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-07/credenciais.py
+    commit: 669d58e
+    contexto: O arquivo `credenciais.py` declara a tabela de chaves aceitas pelo gateway. Cada chave aponta para o nome do
+      consumidor que a recebeu.
+    inicio: 16
+    linhas:
+    - '# Tabela de chaves de API: chave -> consumidor (dados sintéticos).'
+    - CHAVES_API = {
+    - '    "chave-portal-parceiro-9f2c": "portal-parceiro",'
+    - '    "chave-atendimento-presencial-41ab": "atendimento-presencial",'
+    - '}'
+    anotacoes:
+    - linha: 18
+      texto: A chave identifica a aplicação do portal parceiro.
+  - tipo: conceito
+    titulo: JWT e assinatura
+    texto: O JWT, sigla de JSON Web Token, é o formato definido pela RFC 7519 para transportar afirmações sobre um sujeito.
+      Cada afirmação é chamada em inglês de claim. O token tem três partes codificadas e separadas por ponto, que são o cabeçalho,
+      as claims e a assinatura. A assinatura é calculada pelo emissor sobre as duas primeiras partes e permite ao gateway
+      confirmar que o conteúdo não foi alterado sem consultar o emissor a cada chamada. O conteúdo do token pode ser lido
+      por qualquer pessoa que o tenha, de modo que um token da rede hospitalar não carrega nome de paciente nem dado clínico.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-07/credenciais.py
+    commit: 669d58e
+    contexto: Ainda em `credenciais.py`, a função `verificar_jwt` confere primeiro o formato do token e depois a assinatura.
+      Por último ela confere o campo `exp`, que marca o fim da validade.
+    inicio: 60
+    linhas:
+    - 'def verificar_jwt(token, relogio, segredo=SEGREDO_JWT):'
+    - '    """Devolve os claims (campos do token) ou levanta ErroCredencial."""'
+    - '    try:'
+    - '        cabecalho, corpo, assinatura = token.split(".")'
+    - '        claims = json.loads(_desb64(corpo))'
+    - '    except (ValueError, UnicodeDecodeError):'
+    - '        raise ErroCredencial("jwt_malformado")'
+    - '    esperada = _assinar(f"{cabecalho}.{corpo}", segredo)'
+    - '    if not hmac.compare_digest(assinatura, esperada):'
+    - '        raise ErroCredencial("assinatura_invalida")'
+    - '    if claims["exp"] <= relogio():'
+    - '        raise ErroCredencial("jwt_expirado")'
+    - '    return claims'
+    anotacoes:
+    - linha: 67
+      texto: O programa usa HS256, em que o emissor e o gateway compartilham o mesmo segredo.
+    - linha: 68
+      texto: A comparação leva o mesmo tempo para qualquer assinatura errada.
+    - linha: 70
+      texto: Um token cujo instante `exp` já passou é recusado como expirado.
+  - tipo: conceito
+    titulo: Escopo
+    texto: O escopo é o rótulo que delimita o que um token de acesso permite ao cliente fazer. O gateway exige o escopo `elegibilidade:ler`
+      na rota de consulta e recusa com `403` o token válido que não declara esse escopo, porque nesse caso sabe quem chamou
+      e recusa a operação pedida. A decisão sobre um beneficiário específico continua sendo autorização de domínio feita por
+      Elegibilidade.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-07/gateway.py
+    commit: 669d58e
+    contexto: O arquivo `gateway.py` contém o método `_autenticar`, que aceita a chave de API no cabeçalho `apikey` ou o JWT
+      no cabeçalho `Authorization` com o prefixo `Bearer`.
+    inicio: 92
+    linhas:
+    - '    def _autenticar(self, cabecalhos):'
+    - '        if "apikey" in cabecalhos:'
+    - '            return consumidor_da_chave(cabecalhos["apikey"])'
+    - '        autorizacao = cabecalhos.get("authorization", "")'
+    - '        if autorizacao.startswith("Bearer "):'
+    - '            claims = verificar_jwt(autorizacao[len("Bearer "):], self.relogio)'
+    - '            if ESCOPO_EXIGIDO not in claims["escopos"]:'
+    - '                raise PermissionError("escopo_insuficiente")'
+    - '            return claims["sub"]'
+    - '        raise ErroCredencial("credencial_ausente")'
+    anotacoes:
+    - linha: 94
+      texto: A chave de API é trocada pelo nome do consumidor.
+    - linha: 98
+      texto: Um token sem o escopo exigido gera a recusa `403`.
+    - linha: 101
+      texto: Uma chamada sem nenhuma credencial gera a recusa `401`.
+  - tipo: conceito
+    titulo: Códigos 401, 403 e 429
+    texto: A RFC 9110 usa o código `401` para a recusa por falta de identidade válida e o código `403` para a recusa por falta
+      de permissão. A RFC 6585 acrescenta o código `429` para a recusa por excesso de chamadas, acompanhado do cabeçalho `Retry-After`
+      com o tempo de espera. O nome Unauthorized do código `401` descreve mal o uso dele, porque a norma o reserva para a
+      falta de autenticação válida.
+  - tipo: comparativo
+    colunas:
+    - '`401 Unauthorized`'
+    - '`403 Forbidden`'
+    - '`429 Too Many Requests`'
+    linhas:
+    - dimensao: Situação
+      valores:
+      - Credencial ausente, inválida ou expirada
+      - Credencial válida sem permissão para a operação
+      - Cota do consumidor esgotada na janela de contagem
+    - dimensao: Norma
+      valores:
+      - RFC 9110
+      - RFC 9110
+      - RFC 6585
+    - dimensao: Ação esperada do consumidor
+      valores:
+      - Obter ou renovar a credencial
+      - Pedir a permissão ao responsável pela API
+      - Esperar o tempo do cabeçalho `Retry-After`
+    - dimensao: Código no programa
+      valores:
+      - '`credencial_ausente`, `apikey_invalida` ou `jwt_expirado`'
+      - '`escopo_insuficiente`'
+      - '`limite_excedido`'
+  - tipo: conceito
+    titulo: Limite por consumidor
+    texto: A limitação de taxa, chamada em inglês de rate limiting, controla o número de chamadas que uma origem pode fazer
+      a uma API dentro de uma janela de tempo. O limite por endereço de origem conta as chamadas pelo endereço IP que o gateway
+      enxerga. Quando vários hospitais chegam à internet pelo mesmo servidor intermediário, chamado em inglês de proxy, o
+      gateway enxerga um único endereço e os hospitais dividem uma única cota. O limite por consumidor conta as chamadas pela
+      credencial autenticada e por isso só pode ser aplicado depois da autenticação. O programa usa uma janela fixa de um
+      segundo, que zera a contagem no início de cada segundo do relógio.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-07/gateway.py
+    commit: 669d58e
+    contexto: Ainda em `gateway.py`, o método `_reservar_cota` conta as chamadas de cada consumidor por segundo e devolve
+      o tempo de espera quando a cota acaba.
+    inicio: 103
+    linhas:
+    - '    def _reservar_cota(self, consumidor):'
+    - '        """Janela fixa de 1 s por consumidor. Devolve None se passou, ou os segundos de espera."""'
+    - '        agora = self.relogio()'
+    - '        segundo = math.floor(agora)'
+    - '        with self._trava:'
+    - '            usadas = self._contagem.get((consumidor, segundo), 0)'
+    - '            if usadas >= self.limite:'
+    - '                return max(1, math.ceil(segundo + 1 - agora))'
+    - '            self._contagem[(consumidor, segundo)] = usadas + 1'
+    - '        return None'
+    anotacoes:
+    - linha: 108
+      texto: A chave da contagem combina o consumidor e o segundo do relógio.
+    - linha: 110
+      texto: Acima da cota, o método devolve os segundos que o consumidor deve esperar.
+  - tipo: diagrama
+    id: D-02
+    tipo_diagrama: Sequência
+    titulo: Verificações do gateway antes do encaminhamento
+    mermaid: "sequenceDiagram\n    participant C as Consumidor\n    participant G as Gateway\n    participant E as Elegibilidade\n\
+      \    C->>G: GET /hospital/elegibilidades/B-002\n    alt sem credencial ou credencial inválida\n        G-->>C: 401\n\
+      \    else token válido sem o escopo exigido\n        G-->>C: 403\n    else cota do consumidor esgotada\n        G-->>C:\
+      \ 429 com Retry-After\n    else credencial, escopo e cota aceitos\n        G->>E: GET /elegibilidades/B-002\n      \
+      \  E-->>G: 200 com elegivel false<br/>e motivo plano_vencido\n        G-->>C: 200 com o corpo de Elegibilidade\n   \
+      \ end"
+  - tipo: conceito
+    titulo: Locais da política
+    texto: Um aspecto transversal é uma necessidade que aparece em muitos serviços sem pertencer à regra de negócio de nenhum
+      deles, como o log estruturado e o identificador de correlação. A mesma política de correlação e log pode ser aplicada
+      no gateway que fica na borda e atende todas as rotas. Ela também pode ser aplicada num BFF, sigla de backend for frontend,
+      que é um gateway dedicado a um único tipo de cliente. Dentro do serviço, o chassi de microsserviços é a biblioteca que
+      o serviço importa para receber prontos os aspectos transversais. Fora do processo da aplicação, o sidecar é um processo
+      posto ao lado de cada instância que intercepta as chamadas sem alterar o código do serviço. A service mesh, chamada
+      também de malha de serviços, é o conjunto desses sidecars governado por um plano de controle comum.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-07/chassi.py
+    commit: 669d58e
+    contexto: O arquivo `chassi.py` define a função `obter_correlacao`, que preserva o cabeçalho `X-Correlation-ID` recebido
+      ou gera um identificador novo. O gateway, o chassi e o sidecar do programa usam a mesma função.
+    inicio: 19
+    linhas:
+    - 'def obter_correlacao(cabecalhos, gerador):'
+    - '    """Política de correlação compartilhada por gateway, chassi e sidecar."""'
+    - '    for nome, valor in cabecalhos.items():'
+    - '        if nome.lower() == CABECALHO.lower() and valor:'
+    - '            return valor'
+    - '    return gerador()'
+    anotacoes:
+    - linha: 23
+      texto: O identificador enviado pelo consumidor é preservado.
+    - linha: 24
+      texto: Sem o cabeçalho, o gerador cria um identificador novo.
+  - tipo: comparativo
+    colunas:
+    - Gateway
+    - BFF
+    - Chassi
+    - Sidecar ou service mesh
+    linhas:
+    - dimensao: Onde roda
+      valores:
+      - Processo na borda, antes de qualquer serviço
+      - Processo próprio para cada tipo de cliente
+      - Dentro do processo de cada serviço, como biblioteca
+      - Processo ao lado de cada instância, fora do código
+    - dimensao: Quem mantém
+      valores:
+      - Equipe de plataforma
+      - Equipe responsável pelo canal
+      - Equipe de plataforma publica e cada serviço atualiza
+      - Equipe de plataforma
+    - dimensao: Como evolui
+      valores:
+      - Alteração na configuração vale para todas as rotas
+      - Acompanha o ritmo de mudança do canal
+      - Cada serviço adota a versão nova no próprio ritmo
+      - Configuração muda no plano de controle sem recompilar os serviços
+    - dimensao: Risco principal
+      valores:
+      - Deixa de alcançar as chamadas internas e pode acumular regra de domínio
+      - A mesma política é reimplementada em cada BFF
+      - Versões diferentes convivem em produção
+      - Um processo a mais por instância e latência adicional
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções usadas nesta aba.
+    links:
+    - rotulo: Material oficial · Autenticação e autorização
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#autenticacao-e-autorizacao
+    - rotulo: Material oficial · API key
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#api-key
+    - rotulo: Material oficial · OAuth 2.0 e token de acesso
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#oauth-20-e-token-de-acesso
+    - rotulo: Material oficial · JWT e assinatura
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#jwt-e-assinatura
+    - rotulo: Material oficial · Escopo
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#escopo
+    - rotulo: Material oficial · Limitação de taxa
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#limitacao-de-taxa
+    - rotulo: Material oficial · Chassi de microsserviços
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#chassi-de-microsservicos
+    - rotulo: Material oficial · Sidecar
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#sidecar
+    - rotulo: Material oficial · Service mesh
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#service-mesh
+    - rotulo: Material oficial · Comparação dos locais de aplicação da política
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#comparacao-dos-locais-de-aplicacao-da-politica
+    - rotulo: Material oficial · Chave de API e JWT
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#chave-de-api-e-jwt
+    - rotulo: Material oficial · Escopo exigido pela rota
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#escopo-exigido-pela-rota
+    - rotulo: Material oficial · Códigos 401, 403 e 429
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#codigos-401-403-e-429
+- id: laboratorio
+  titulo: Laboratório
+  blocos:
+  - tipo: legenda
+    texto: O Laboratório executa três programas que colocam o gateway na frente de Elegibilidade e imprimem a resposta de
+      cada chamada. Nenhum arquivo precisa ser alterado durante os 12 minutos previstos para a aba.
+  - tipo: glossario
+    titulo: 📘 Conceitos usados nesta aba
+    texto: Os termos técnicos desta aba estão explicados abaixo na ordem em que aparecem.
+    itens:
+    - termo: Terminal
+      definicao: Programa em que se digitam comandos de texto, chamado PowerShell no Windows e Terminal no macOS e no Linux.
+        O VS Code abre um terminal integrado pelo menu Terminal › Novo Terminal.
+    - termo: Gateway
+      definicao: Programa posto na borda, na frente de Elegibilidade, que autentica o consumidor e limita as chamadas antes
+        de encaminhar a consulta.
+    - termo: Consumidor
+      definicao: Aplicação que chama a API, como o portal parceiro ou o atendimento presencial usado pela recepção.
+    - termo: Porta
+      definicao: Número que identifica um programa servidor dentro do computador. Os programas pedem ao sistema uma porta
+        livre a cada execução.
+    - termo: Chave de API
+      definicao: Valor secreto que identifica a aplicação consumidora e chega ao gateway no cabeçalho `apikey`.
+    - termo: JWT
+      definicao: Token assinado que declara o sujeito, os escopos e o instante de expiração no campo `exp`.
+    - termo: Escopo
+      definicao: Permissão declarada no token. A rota de consulta exige o escopo `elegibilidade:ler`.
+    - termo: Relógio simulado
+      definicao: Função que devolve um instante fixo escolhido pelo programa, para que a expiração e a contagem por segundo
+        produzam sempre a mesma saída.
+    - termo: Correlation ID
+      definicao: Identificador da operação enviado no cabeçalho `X-Correlation-ID`, preservado quando o consumidor o envia
+        e gerado pelo gateway quando ele falta.
+    - termo: Chassi
+      definicao: Biblioteca importada pelo serviço que acrescenta correlação e log estruturado ao tratamento de cada requisição.
+    - termo: Sidecar
+      definicao: Processo com porta própria posto ao lado do serviço, que aplica a mesma política de correlação e log sem
+        alterar o código do serviço.
+  - tipo: faixa
+    estilo: objetivo
+    problema: Elegibilidade recebe chamadas do portal parceiro e do atendimento presencial pela mesma rota pública. Cada chamada
+      precisa ser identificada e limitada antes de chegar ao serviço. A regra do plano vencido precisa continuar escrita só
+      em Elegibilidade, que é o serviço dono do dado.
+    impacto: Sem autenticação na borda, qualquer chamada ocupa a capacidade de Elegibilidade e nenhuma recusa informa o motivo
+      ao consumidor. Sem cota por consumidor, um consumidor que envia chamadas demais degrada o atendimento do outro. Com
+      a política de log aplicada por bibliotecas de versões diferentes, uma busca pelo identificador da operação encontra
+      só parte dos serviços.
+    mecanismo: Cada programa inicia Elegibilidade e o gateway como servidores HTTP em portas livres do computador. Em seguida
+      o programa envia chamadas com credenciais e cabeçalhos diferentes e imprime a resposta de cada uma.
+    comprovacao: Só 3 das 7 chamadas da primeira demonstração chegam a Elegibilidade, porque o gateway recusa as outras com
+      `401` ou `403`. O portal parceiro recebe `429` na quarta chamada do mesmo segundo enquanto o atendimento presencial
+      ainda recebe `200`. Cada linha de log da terceira demonstração preserva o identificador `req-42` com nomes de campo
+      diferentes entre o chassi v1 e o chassi v2.
+  - tipo: faixa
+    estilo: dica
+    titulo: 💻 Comandos por sistema operacional
+    texto: Os programas desta ODA usam só a biblioteca padrão do Python 3.11 ou mais recente, sem ambiente virtual nem `pip
+      install`. No macOS e no Linux, o comando `python` pode precisar ser digitado como `python3`. No Windows, o comando `cd`
+      aceita a barra `/` nos caminhos de pasta também no PowerShell.
+  - tipo: passos
+    itens:
+    - titulo: Abrir o terminal na raiz do repositório
+      texto: No VS Code, abra a pasta `odas-arquitetura-software` pelo menu Arquivo › Abrir Pasta. Em seguida, abra um terminal
+        pelo menu Terminal › Novo Terminal e atualize o repositório.
+      editor:
+        rotulo: terminal
+        linhas:
+        - git pull
+    - titulo: Executar a demonstração da autenticação
+      texto: Entre na pasta da ODA e execute o primeiro programa. Ele envia ao gateway sete consultas com credenciais diferentes
+        e mostra o status, o motivo e o identificador de correlação de cada resposta.
+      editor:
+        rotulo: terminal
+        linhas:
+        - cd codigo/oda-07
+        - python demo_autenticacao.py
+  - tipo: editor
+    rotulo: saida
+    origem: executado
+    linhas:
+    - GET /hospital/elegibilidades/{id} pelo gateway
+    - '  sem credencial         -> 401 credencial_ausente   X-Correlation-ID=corr-001'
+    - '  apikey inválida        -> 401 apikey_invalida      X-Correlation-ID=corr-002'
+    - '  apikey válida, B-001   -> 200 elegível             X-Correlation-ID=corr-003'
+    - '  apikey válida, B-002   -> 200 plano_vencido        X-Correlation-ID=corr-004'
+    - '  JWT expirado           -> 401 jwt_expirado         X-Correlation-ID=corr-005'
+    - '  JWT sem escopo         -> 403 escopo_insuficiente  X-Correlation-ID=corr-006'
+    - '  JWT válido             -> 200 elegível             X-Correlation-ID=corr-007'
+    - ''
+    - 'chamadas que chegaram a Elegibilidade: 3 de 7'
+  - tipo: faixa
+    estilo: sucesso
+    texto: As recusas `401` e `403` saíram do gateway, de modo que só 3 das 7 chamadas chegaram a Elegibilidade. Para o beneficiário
+      B-002, o gateway devolveu `200` com o motivo `plano_vencido` recebido de Elegibilidade sem interpretar esse valor. Cada
+      resposta trouxe um `X-Correlation-ID` próprio, inclusive as recusas, o que permite localizar uma recusa no log do gateway.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-07/gateway.py
+    commit: 669d58e
+    contexto: O método `_decidir` de `gateway.py` aplica as verificações de borda na ordem da tabela do material oficial.
+      A rota desconhecida recebe `404`, a credencial recusada recebe `401` ou `403` e a cota esgotada recebe `429`.
+    inicio: 77
+    linhas:
+    - '    def _decidir(self, caminho, cabecalhos, correlacao):'
+    - '        if not caminho.startswith(PREFIXO + "/elegibilidades/"):'
+    - '            return 404, {"codigo": "rota_desconhecida"}, {}, None'
+    - '        try:'
+    - '            consumidor = self._autenticar({k.lower(): v for k, v in cabecalhos.items()})'
+    - '        except PermissionError as erro:  # credencial válida, mas sem o escopo'
+    - '            return 403, {"codigo": str(erro)}, {}, None'
+    - '        except ErroCredencial as erro:'
+    - '            return 401, {"codigo": erro.motivo}, {}, None'
+    - '        espera = self._reservar_cota(consumidor)'
+    - '        if espera is not None:'
+    - '            return 429, {"codigo": "limite_excedido"}, {"Retry-After": str(espera)}, consumidor'
+    - '        status, corpo = self._encaminhar(caminho[len(PREFIXO):], correlacao)'
+    - '        return status, corpo, {}, consumidor'
+    anotacoes:
+    - linha: 81
+      texto: A autenticação acontece antes da cota, porque a cota é contada por consumidor.
+    - linha: 88
+      texto: A recusa por cota informa no cabeçalho `Retry-After` quanto tempo esperar.
+    - linha: 89
+      texto: O status e o corpo de Elegibilidade são repassados sem interpretação.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-07/credenciais.py
+    commit: 669d58e
+    contexto: A demonstração gera os próprios tokens com a função `emitir_jwt` de `credenciais.py`. Em produção, o JWT de
+      acesso é emitido por um servidor de autorização que segue o OAuth 2.0 da RFC 6749.
+    inicio: 52
+    linhas:
+    - 'def emitir_jwt(sub, escopos, exp, segredo=SEGREDO_JWT):'
+    - '    """Gera um JWT. sub é o dono, escopos é a lista de permissões, exp é o instante de validade."""'
+    - '    cabecalho = _b64(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())'
+    - '    corpo = _b64(json.dumps({"sub": sub, "escopos": escopos, "exp": exp}).encode())'
+    - '    conteudo = f"{cabecalho}.{corpo}"'
+    - '    return f"{conteudo}.{_assinar(conteudo, segredo)}"'
+    anotacoes:
+    - linha: 55
+      texto: O relógio simulado marca 1000 e o token expirado da demonstração tem `exp` igual a 900.
+    - linha: 57
+      texto: A assinatura é calculada sobre o cabeçalho e o conteúdo do token.
+  - tipo: passos
+    itens:
+    - titulo: Executar a demonstração do limite
+      texto: O programa usa um relógio simulado, de modo que cinco chamadas do portal parceiro acontecem no mesmo segundo
+        sem espera real. Depois ele chama uma vez com a chave do atendimento presencial e avança o relógio para o segundo
+        seguinte.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python demo_limite.py
+  - tipo: editor
+    rotulo: saida
+    origem: executado
+    linhas:
+    - Limite de 3 chamadas por segundo por consumidor
+    - segundo 100, portal-parceiro
+    - '  chamada 1                    -> 200'
+    - '  chamada 2                    -> 200'
+    - '  chamada 3                    -> 200'
+    - '  chamada 4                    -> 429  Retry-After=1 s'
+    - '  chamada 5                    -> 429  Retry-After=1 s'
+    - segundo 100, atendimento-presencial
+    - '  chamada 1 (cota separada)    -> 200'
+    - segundo 101, portal-parceiro
+    - '  chamada 1 (cota renovada)    -> 200'
+    - ''
+    - 'chamadas que chegaram a Elegibilidade: 5 de 7'
+  - tipo: faixa
+    estilo: sucesso
+    texto: O portal parceiro recebeu `429` com `Retry-After` de 1 segundo na quarta e na quinta chamada do segundo 100. O
+      atendimento presencial recebeu `200` no mesmo segundo, porque a cota dele é contada separadamente. No segundo 101 a
+      cota do portal foi renovada, de modo que 5 das 7 chamadas chegaram a Elegibilidade.
+  - tipo: faixa
+    estilo: quebra
+    texto: A janela fixa admite até seis chamadas num intervalo menor que um segundo quando três delas acontecem no fim de
+      um segundo e as outras três no início do segundo seguinte. O material oficial cita a janela deslizante do plugin Rate
+      Limiting Advanced do Kong como alternativa à janela fixa.
+  - tipo: passos
+    itens:
+    - titulo: Executar a demonstração do local da política
+      texto: O programa envia a mesma requisição, com `X-Correlation-ID` igual a `req-42`, a quatro locais que aplicam a política
+        de correlação e log. Os locais são o gateway, um serviço com o chassi v1, outro serviço com o chassi v2 e um serviço
+        sem biblioteca protegido por sidecar.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python demo_local_da_politica.py
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-07/demo_local_da_politica.py
+    commit: 669d58e
+    contexto: A pasta da ODA tem um único serviço de domínio, que é Elegibilidade. Para representar um segundo serviço da
+      plataforma, o programa inicia o mesmo código de Elegibilidade com o chassi v2 e o nome `beneficios`, que aparece no
+      campo `servico` do log como substituto desse segundo serviço.
+    inicio: 20
+    linhas:
+    - '    # Dois serviços com a mesma regra, cada um com uma versão do chassi.'
+    - '    log_v1, log_v2 = [], []'
+    - '    servico_v1 = ServidorElegibilidade(com_chassi(CHASSI_V1, "elegibilidade", gerador, log_v1)).iniciar()'
+    - '    servico_v2 = ServidorElegibilidade(com_chassi(CHASSI_V2, "beneficios", gerador, log_v2)).iniciar()'
+    - '    # Um serviço puro, sem biblioteca, com sidecar ao lado e gateway na borda.'
+    - '    puro = ServidorElegibilidade().iniciar()'
+    - '    sidecar = Sidecar(puro.url, gerador).iniciar()'
+    - '    gateway = Gateway(sidecar.url, RelogioSimulado(1.0), gerador).iniciar()'
+    anotacoes:
+    - linha: 22
+      texto: O serviço Elegibilidade usa o chassi v1.
+    - linha: 23
+      texto: O nome `beneficios` representa um segundo serviço que adotou o chassi v2.
+    - linha: 26
+      texto: O sidecar aplica a política na frente de um serviço que não importa o chassi.
+    - linha: 27
+      texto: O gateway encaminha as chamadas ao sidecar.
+  - tipo: editor
+    rotulo: saida
+    origem: executado
+    linhas:
+    - Mesma requisição, X-Correlation-ID=req-42, uma linha de log por local
+    - '  gateway     {"local": "gateway", "correlacao": "req-42", "consumidor": "portal-parceiro", "caminho": "/hospital/elegibilidades/{id}",
+      "status": 200}'
+    - '  chassi v1   {"servico": "elegibilidade", "caminho": "/elegibilidades/{id}", "status": 200, "correlation_id": "req-42"}'
+    - '  chassi v2   {"servico": "beneficios", "caminho": "/elegibilidades/{id}", "status": 200, "correlacao": "req-42", "versao_chassi":
+      "v2"}'
+    - '  sidecar     {"local": "sidecar", "correlacao": "req-42", "caminho": "/elegibilidades/{id}", "status": 200}'
+    - ''
+    - 'Divergência: o chassi v1 grava `correlation_id` e o v2 grava `correlacao`.'
+    - Uma busca por um dos nomes encontra só metade dos serviços.
+  - tipo: faixa
+    estilo: quebra
+    texto: Todas as linhas de log preservam o identificador `req-42` recebido no cabeçalho da requisição. O chassi v1 grava
+      o identificador no campo `correlation_id` e o chassi v2 grava no campo `correlacao`, de modo que uma consulta ao log
+      por um dos nomes encontra só os serviços que usam aquela versão.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-07/chassi.py
+    commit: 669d58e
+    contexto: A função `com_chassi` de `chassi.py` envolve o tratamento da requisição do serviço e grava a linha de log conforme
+      a versão do chassi. O gateway e o sidecar gravam o campo `correlacao` com código próprio.
+    inicio: 37
+    linhas:
+    - 'def com_chassi(versao, servico, gerador, registro):'
+    - '    """Decorador do tratamento de requisição: tratar(caminho, cabecalhos) -> (status, corpo, cabeçalhos)."""'
+    - ''
+    - '    def decorador(tratar):'
+    - '        def envolvido(caminho, cabecalhos):'
+    - '            correlacao = obter_correlacao(cabecalhos, gerador)'
+    - '            status, corpo, saida = tratar(caminho, {**cabecalhos, CABECALHO: correlacao})'
+    - '            base = {"servico": servico, "caminho": caminho_sem_dado_pessoal(caminho), "status": status}'
+    - '            if versao == CHASSI_V1:'
+    - '                campos = {**base, "correlation_id": correlacao}'
+    - '            else:'
+    - '                campos = {**base, "correlacao": correlacao, "versao_chassi": CHASSI_V2}'
+    - '            registro.append(linha_de_log(campos))'
+    - '            return status, corpo, {**saida, CABECALHO: correlacao}'
+    - '        return envolvido'
+    - '    return decorador'
+    anotacoes:
+    - linha: 44
+      texto: O caminho é gravado com `{id}` no lugar do identificador do beneficiário.
+    - linha: 46
+      texto: Na versão v1 o identificador fica no campo `correlation_id`.
+    - linha: 48
+      texto: Na versão v2 o campo foi renomeado para `correlacao` e o campo `versao_chassi` foi acrescentado.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🔎 Política aplicada por biblioteca
+    texto: Uma política aplicada por biblioteca exige um prazo para que os serviços adotem a versão nova e uma verificação
+      que detecte os serviços que continuam na versão antiga. O gateway e o sidecar aplicam a política com código próprio
+      e por isso independem da versão do chassi adotada por cada serviço.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🔐 Segredos nos programas desta ODA
+    texto: Os programas guardam as chaves de API e o segredo do JWT no próprio código, o que só é aceitável porque os valores
+      são sintéticos e marcados como didáticos. Em produção, esses valores ficam num cofre de segredos ou em variáveis injetadas
+      pela plataforma de implantação.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🖥️ Terminal simulado
+    texto: Quem não conseguiu preparar o ambiente pode digitar os comandos nos terminais simulados abaixo. As saídas simuladas
+      são as saídas reais dos programas no commit citado na aba Objetivo.
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-07
+    comandos:
+    - entrada: python demo_autenticacao.py
+      saida: "GET /hospital/elegibilidades/{id} pelo gateway\n  sem credencial         -> 401 credencial_ausente   X-Correlation-ID=corr-001\n\
+        \  apikey inválida        -> 401 apikey_invalida      X-Correlation-ID=corr-002\n  apikey válida, B-001   -> 200 elegível\
+        \             X-Correlation-ID=corr-003\n  apikey válida, B-002   -> 200 plano_vencido        X-Correlation-ID=corr-004\n\
+        \  JWT expirado           -> 401 jwt_expirado         X-Correlation-ID=corr-005\n  JWT sem escopo         -> 403 escopo_insuficiente\
+        \  X-Correlation-ID=corr-006\n  JWT válido             -> 200 elegível             X-Correlation-ID=corr-007\n\nchamadas\
+        \ que chegaram a Elegibilidade: 3 de 7"
+      origem: executado
+      dica: Executa a demonstração da autenticação na borda.
+    cenarios:
+    - rotulo: Executar demo_autenticacao.py
+      comando: python demo_autenticacao.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-07
+    comandos:
+    - entrada: python demo_limite.py
+      saida: "Limite de 3 chamadas por segundo por consumidor\nsegundo 100, portal-parceiro\n  chamada 1                 \
+        \   -> 200\n  chamada 2                    -> 200\n  chamada 3                    -> 200\n  chamada 4            \
+        \        -> 429  Retry-After=1 s\n  chamada 5                    -> 429  Retry-After=1 s\nsegundo 100, atendimento-presencial\n\
+        \  chamada 1 (cota separada)    -> 200\nsegundo 101, portal-parceiro\n  chamada 1 (cota renovada)    -> 200\n\nchamadas\
+        \ que chegaram a Elegibilidade: 5 de 7"
+      origem: executado
+      dica: Executa a demonstração do limite por consumidor.
+    cenarios:
+    - rotulo: Executar demo_limite.py
+      comando: python demo_limite.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-07
+    comandos:
+    - entrada: python demo_local_da_politica.py
+      saida: "Mesma requisição, X-Correlation-ID=req-42, uma linha de log por local\n  gateway     {\"local\": \"gateway\"\
+        , \"correlacao\": \"req-42\", \"consumidor\": \"portal-parceiro\", \"caminho\": \"/hospital/elegibilidades/{id}\"\
+        , \"status\": 200}\n  chassi v1   {\"servico\": \"elegibilidade\", \"caminho\": \"/elegibilidades/{id}\", \"status\"\
+        : 200, \"correlation_id\": \"req-42\"}\n  chassi v2   {\"servico\": \"beneficios\", \"caminho\": \"/elegibilidades/{id}\"\
+        , \"status\": 200, \"correlacao\": \"req-42\", \"versao_chassi\": \"v2\"}\n  sidecar     {\"local\": \"sidecar\",\
+        \ \"correlacao\": \"req-42\", \"caminho\": \"/elegibilidades/{id}\", \"status\": 200}\n\nDivergência: o chassi v1\
+        \ grava `correlation_id` e o v2 grava `correlacao`.\nUma busca por um dos nomes encontra só metade dos serviços."
+      origem: executado
+      dica: Executa a demonstração do local da política.
+    cenarios:
+    - rotulo: Executar demo_local_da_politica.py
+      comando: python demo_local_da_politica.py
+  - tipo: faixa
+    estilo: erro
+    sintoma: O terminal mostra `ModuleNotFoundError` ou `No such file or directory`.
+    causa: O comando foi executado fora da pasta do programa. Nesse caso o Python não encontra os módulos vizinhos.
+    correcao: Volte à raiz do repositório e entre na pasta indicada no passo, como `cd codigo/oda-07`, antes de executar o
+      programa.
+  - tipo: faixa
+    estilo: erro
+    sintoma: O terminal mostra `SyntaxError` ou `TypeError` numa linha do programa.
+    causa: O Python instalado é anterior à versão 3.11.
+    correcao: Confira a versão com `python --version` e instale o Python 3.13 pelo procedimento do Módulo 0.
+  - tipo: checklist
+    titulo: Checklist final
+    itens:
+    - O gateway recusou com `401` a chamada sem credencial, a chave inválida e o JWT expirado.
+    - O JWT sem o escopo `elegibilidade:ler` recebeu `403` do gateway.
+    - A consulta do beneficiário B-002 recebeu `200` com o motivo `plano_vencido` vindo de Elegibilidade.
+    - O portal parceiro recebeu `429` na quarta chamada e o atendimento presencial recebeu `200` no mesmo segundo.
+    - As linhas de log do chassi v1 e do chassi v2 usam nomes de campo diferentes para o identificador `req-42`.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: As seções com código da página Padrões e decisões trazem os trechos de `gateway.py`, `credenciais.py` e `chassi.py`
+      com a saída que cada programa imprime.
+    links:
+    - rotulo: Material oficial · Códigos 401, 403 e 429
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#codigos-401-403-e-429
+    - rotulo: Material oficial · Chave de API e JWT
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#chave-de-api-e-jwt
+    - rotulo: Material oficial · Limites de tráfego e custo operacional
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#limites-seguranca-e-custo-operacional
+    - rotulo: Material oficial · Limite por origem e por consumidor
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#limite-por-origem-e-por-consumidor
+    - rotulo: Material oficial · Versões diferentes do chassi
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#versoes-diferentes-do-chassi
+    - rotulo: Material oficial · Configuração externalizada e segredos
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#configuracao-externalizada-e-segredos
+    - rotulo: Material oficial · Configuração externalizada e segredo, conceitos
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#configuracao-externalizada-e-segredo
+- id: verificacao
+  titulo: Verificação
+  blocos:
+  - tipo: legenda
+    texto: As perguntas abaixo tratam do conteúdo do Módulo 4 do material oficial. Cada alternativa exibe uma explicação depois
+      da escolha.
+  - tipo: quiz
+    perguntas:
+    - enunciado: Segundo o material oficial, qual é a diferença entre autenticação e autorização?
+      alternativas:
+      - texto: A autenticação verifica a identidade de quem chama e a autorização decide o que essa identidade pode fazer
+          com um recurso.
+        correta: true
+        explicacao: A autenticação depende de uma credencial, enquanto a autorização depende também das regras e do estado
+          do recurso.
+      - texto: Autenticação e autorização nomeiam a mesma verificação da credencial apresentada na chamada.
+        correta: false
+        explicacao: O material separa as duas verificações porque elas usam informações diferentes.
+      - texto: A autorização verifica a identidade e a autenticação decide a permissão sobre o recurso.
+        correta: false
+        explicacao: Esta alternativa inverte as duas definições do material oficial.
+    - enunciado: Segundo o material oficial, qual código HTTP o gateway devolve quando o token de acesso é válido e não declara
+        o escopo exigido pela rota?
+      alternativas:
+      - texto: '`403 Forbidden`'
+        correta: true
+        explicacao: O gateway sabe quem chamou e recusa a operação pedida, conforme a RFC 9110.
+      - texto: '`401 Unauthorized`'
+        correta: false
+        explicacao: A RFC 9110 reserva o código 401 para a falta de autenticação válida.
+      - texto: '`429 Too Many Requests`'
+        correta: false
+        explicacao: O código 429 indica a cota do consumidor esgotada na janela de contagem.
+    - enunciado: Segundo o material oficial, qual é a ação esperada do consumidor que recebe a resposta `429 Too Many Requests`?
+      alternativas:
+      - texto: Esperar o tempo indicado no cabeçalho `Retry-After` antes de repetir a chamada.
+        correta: true
+        explicacao: A RFC 6585 define o código 429 com o cabeçalho opcional Retry-After.
+      - texto: Obter ou renovar a credencial antes de repetir a chamada.
+        correta: false
+        explicacao: Essa é a ação esperada diante de uma resposta 401.
+      - texto: Pedir a permissão ao responsável pela API.
+        correta: false
+        explicacao: Essa é a ação esperada diante de uma resposta 403, cuja repetição recebe a mesma recusa.
+    - enunciado: Segundo o material oficial, o que uma chave de API identifica?
+      alternativas:
+      - texto: A aplicação que chama a API.
+        correta: true
+        explicacao: A chave identifica o sistema consumidor sem informação sobre a pessoa que usa esse sistema.
+      - texto: A pessoa que usa a aplicação consumidora.
+        correta: false
+        explicacao: A chave de API carrega informação apenas sobre a aplicação consumidora.
+      - texto: O prazo de validade e as permissões do consumidor.
+        correta: false
+        explicacao: O servidor consulta um cadastro para saber a quem a chave pertence e o que ela autoriza.
+    - enunciado: Segundo o material oficial, por que um JWT da rede hospitalar não deve carregar nome de paciente nem dado
+        clínico?
+      alternativas:
+      - texto: Porque o conteúdo de um JWT assinado pode ser lido por qualquer pessoa que tenha o token.
+        correta: true
+        explicacao: A assinatura permite verificar que o conteúdo não foi alterado e mantém o conteúdo legível.
+      - texto: Porque a assinatura deixa de ser verificável quando o token passa de certo tamanho.
+        correta: false
+        explicacao: O material associa a restrição à leitura do conteúdo por quem tem o token.
+      - texto: Porque o gateway apaga o conteúdo do token depois da verificação.
+        correta: false
+        explicacao: O material descreve a verificação da assinatura e da validade sem remoção do conteúdo.
+    - enunciado: Segundo o material oficial, qual característica permite usar o sidecar com serviços escritos em qualquer
+        linguagem de programação?
+      alternativas:
+      - texto: O sidecar roda fora do processo da aplicação, como proxy de rede ao lado de cada instância.
+        correta: true
+        explicacao: A atualização do proxy também dispensa a recompilação do serviço que ele acompanha.
+      - texto: O sidecar é uma biblioteca importada pelo código do serviço.
+        correta: false
+        explicacao: Essa é a definição do chassi de microsserviços, que exige uma biblioteca por linguagem.
+      - texto: O sidecar roda na borda antes de qualquer serviço interno.
+        correta: false
+        explicacao: Essa é a posição do API gateway no percurso da chamada.
+    - enunciado: Segundo o material oficial, quando uma regra é candidata ao gateway?
+      alternativas:
+      - texto: Quando independe do recurso consultado e protege a entrada de vários serviços.
+        correta: true
+        explicacao: A recusa de chamadas sem credencial é o exemplo citado pelo material.
+      - texto: Quando depende do estado do plano do beneficiário.
+        correta: false
+        explicacao: Uma regra que depende do vocabulário ou do estado da capacidade pertence ao serviço.
+      - texto: Quando é consultada por mais de um consumidor.
+        correta: false
+        explicacao: A heurística do material examina a informação de que a regra precisa para ser aplicada.
+    - enunciado: Segundo o material oficial, o que acontece com o limite por endereço de origem quando vários hospitais da
+        rede chegam à internet pelo mesmo proxy?
+      alternativas:
+      - texto: O gateway enxerga um único endereço e a cota de um hospital é consumida pelas chamadas dos outros.
+        correta: true
+        explicacao: Por isso o material apresenta o limite por consumidor, que conta as chamadas pela credencial autenticada.
+      - texto: O limite passa a exigir a autenticação de cada hospital.
+        correta: false
+        explicacao: O limite por endereço de origem funciona sem autenticação.
+      - texto: Cada hospital recebe automaticamente uma cota separada.
+        correta: false
+        explicacao: Cotas separadas exigem a identificação do consumidor pela credencial autenticada.
+    - enunciado: Segundo o material oficial, por que a autenticação acontece antes da contagem no limite por consumidor?
+      alternativas:
+      - texto: Porque a cota é contada por consumidor e o consumidor só é conhecido depois da autenticação.
+        correta: true
+        explicacao: O material registra essa ordem de aplicação dentro do gateway.
+      - texto: Porque a resposta `401` precisa do cabeçalho `Retry-After`.
+        correta: false
+        explicacao: O cabeçalho Retry-After acompanha a resposta 429.
+      - texto: Porque a contagem depende da regra do plano vencido.
+        correta: false
+        explicacao: A regra do plano vencido fica em Elegibilidade e fica fora da contagem da cota.
+    - enunciado: Segundo o material oficial, qual é o risco principal do chassi como local da política?
+      alternativas:
+      - texto: Versões diferentes da biblioteca convivem em produção e cada linguagem exige uma biblioteca própria.
+        correta: true
+        explicacao: Cada serviço adota a versão nova do chassi no próprio ritmo.
+      - texto: Um processo a mais por instância e latência adicional.
+        correta: false
+        explicacao: Esse é o risco do sidecar ou da malha de serviços.
+      - texto: A mesma política reimplementada em cada canal com diferenças entre as implementações.
+        correta: false
+        explicacao: Esse é o risco do BFF, mantido pela equipe de cada canal.
+      - texto: O alcance limitado às chamadas que passam pela borda.
+        correta: false
+        explicacao: Esse é o risco do gateway, que deixa de alcançar as chamadas internas.
+  - tipo: resumo
+  - tipo: checklist
+    titulo: Para revisar depois da aula
+    itens:
+    - Ler as seções Autenticação e autorização e Escopo da página de conceitos.
+    - Comparar a tabela de códigos `401`, `403` e `429` da página Padrões e decisões com a saída de `demo_autenticacao.py`.
+    - Ler a seção Local da política e associar cada linha da tabela a um dos programas da pasta `codigo/oda-07`.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do material oficial cobertas pelas perguntas.
+    links:
+    - rotulo: Material oficial · Autenticação e autorização
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#autenticacao-e-autorizacao
+    - rotulo: Material oficial · API key
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#api-key
+    - rotulo: Material oficial · JWT e assinatura
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#jwt-e-assinatura
+    - rotulo: Material oficial · Sidecar
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#sidecar
+    - rotulo: Material oficial · Gateway como borda técnica
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#gateway-como-borda-tecnica
+    - rotulo: Material oficial · Códigos 401, 403 e 429
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#codigos-401-403-e-429
+    - rotulo: Material oficial · Limite por origem e por consumidor
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#limite-por-origem-e-por-consumidor
+    - rotulo: Material oficial · Local da política
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#local-da-politica

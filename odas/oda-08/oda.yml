@@ -1,0 +1,1053 @@
+id: 08
+titulo: Kong e Jaeger em execução
+abas:
+- id: objetivo
+  titulo: Objetivo
+  blocos:
+  - tipo: legenda
+    texto: Esta ODA executa a borda de governança da plataforma hospitalar com o Kong, duas instâncias de Elegibilidade, o
+      OpenTelemetry Collector e o Jaeger. A atividade dura 25 minutos, com 2 minutos nesta aba e 8 na aba Conceitos, 12 no
+      Laboratório e 3 na Verificação.
+  - tipo: glossario
+    texto: Os termos abaixo aparecem nas abas desta ODA na ordem em que surgem. Cada aba repete a explicação do termo no primeiro
+      uso, porque o aluno pode abrir qualquer aba diretamente.
+    itens:
+    - termo: Elegibilidade
+      definicao: Serviço da plataforma hospitalar que decide se um beneficiário pode usar o plano de saúde naquele momento.
+        Nesta ODA ele roda em duas instâncias chamadas `a` e `b`, com os dados guardados em memória.
+    - termo: Portal parceiro e atendimento presencial
+      definicao: Sistemas que consultam Elegibilidade pela borda da plataforma hospitalar. O portal parceiro é o sistema de
+        uma empresa que tem contrato com o hospital, enquanto o atendimento presencial é o sistema que a recepção usa nas
+        unidades.
+    - termo: API gateway
+      definicao: Serviço que recebe as chamadas dos clientes externos e as encaminha aos serviços internos, aplicando no percurso
+        controles comuns a várias rotas. O *gateway* desta ODA é o Kong 3.9.1.
+      referencia:
+        rotulo: Material oficial · API gateway
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#api-gateway-e-agregacao-de-respostas
+    - termo: Configuração declarativa DB-less
+      definicao: Modo do Kong que dispensa o banco de dados de configuração e lê rotas, consumidores e *plugins* do arquivo
+        `kong.yml`. O arquivo é a fonte de verdade da política de borda e fica versionado no repositório.
+      referencia:
+        rotulo: Material oficial · Configuração externalizada e segredos
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#configuracao-externalizada-e-segredos
+    - termo: API key
+      definicao: Identificador secreto atribuído a um sistema consumidor e enviado em cada chamada num cabeçalho HTTP. A chave
+        identifica a aplicação que chama a API, sem informação sobre a pessoa que usa essa aplicação.
+      referencia:
+        rotulo: Material oficial · API key
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#api-key
+    - termo: Limitação de taxa (rate limiting)
+      definicao: Controle do número de chamadas que uma origem ou um consumidor pode fazer dentro de uma janela de tempo.
+        A recusa das chamadas acima da cota usa o código `429 Too Many Requests`.
+      referencia:
+        rotulo: Material oficial · Limitação de taxa
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#limitacao-de-taxa
+    - termo: Correlation ID
+      definicao: Identificador de correlação de uma operação, legível por pessoas, que liga a resposta recebida pelo consumidor
+        aos logs dos componentes. O Kong transmite esse valor no cabeçalho `X-Correlation-ID`.
+      referencia:
+        rotulo: Material oficial · Rastreabilidade
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#rastreabilidade
+    - termo: Balanceamento de carga
+      definicao: Distribuição das chamadas entre várias instâncias de um mesmo serviço, declaradas no Kong como um *upstream*.
+        No algoritmo *round-robin*, cada chamada é enviada à instância seguinte da lista em ordem circular.
+      referencia:
+        rotulo: Material oficial · Balanceamento de carga
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#balanceamento-de-carga
+    - termo: Verificação de saúde passiva
+      definicao: Mecanismo pelo qual o balanceador observa as respostas do tráfego real e retira a instância que acumula falhas.
+        O material oficial trata essa verificação como uma forma de disjuntor aplicada na borda.
+      referencia:
+        rotulo: Material oficial · Verificação de saúde passiva como disjuntor
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#verificacao-de-saude-passiva-como-disjuntor
+    - termo: Trace e span
+      definicao: Um *trace* é o registro do percurso de uma operação pelos componentes de um sistema distribuído, com a duração
+        de cada etapa. Cada etapa do percurso é chamada de *span*, palavra inglesa para intervalo.
+      referencia:
+        rotulo: Material oficial · Traces e contexto de rastreamento
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#traces-e-contexto-de-rastreamento
+    - termo: traceparent
+      definicao: Cabeçalho HTTP definido pela recomendação W3C Trace Context que carrega o contexto de rastreamento de um
+        componente para o seguinte. O valor contém o identificador do *trace* e o identificador do *span* pai.
+      referencia:
+        rotulo: W3C Trace Context
+        url: https://www.w3.org/TR/trace-context/
+    - termo: OpenTelemetry Collector
+      definicao: Intermediário que recebe a telemetria emitida pelos componentes e a encaminha ao destino final. Nesta ODA
+        o Kong e Elegibilidade enviam os *spans* ao Collector, que os exporta ao Jaeger.
+      referencia:
+        rotulo: Material oficial · Oficina, ferramentas da pilha
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/oficina-de-ferramentas/#ferramenta
+    - termo: Jaeger
+      definicao: Ferramenta de rastreamento distribuído que guarda os *traces* e permite consultá-los pela página web ou pela
+        API HTTP. No laboratório desta ODA, a página do Jaeger fica no endereço `http://localhost:16686`.
+      referencia:
+        rotulo: Material oficial · Oficina, ferramentas da pilha
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/oficina-de-ferramentas/#ferramenta
+    - termo: Docker e contêiner
+      definicao: O Docker executa aplicações em contêineres, que são ambientes isolados com a aplicação e tudo de que ela
+        depende. O comando `docker compose` inicia de uma vez os contêineres declarados no arquivo `compose.yml`.
+  - tipo: conceito
+    titulo: Caso hospitalar desta ODA
+    texto: Na plataforma da rede hospitalar fictícia usada no curso, o serviço Elegibilidade decide se um beneficiário pode
+      usar o plano de saúde naquele momento. Nesta ODA, dois consumidores externos chamam Elegibilidade pela rota pública
+      `/hospital/elegibilidades` do Kong. O portal parceiro é o sistema de uma empresa que tem contrato com o hospital e consulta
+      a elegibilidade dos beneficiários pela API pública. O atendimento presencial é o sistema que a recepção usa nas unidades
+      do hospital para consultar a mesma API. O Kong autentica cada consumidor pela chave e limita as chamadas de cada um,
+      enquanto a decisão sobre o plano vencido continua com Elegibilidade.
+  - tipo: checklist
+    titulo: Ao concluir, você poderá
+    itens:
+    - Relacionar cada política do `kong.yml` ao efeito observado na execução, como o `401` sem chave e o `429` acima da cota.
+    - Explicar por que a regra do plano vencido fica em Elegibilidade e o Kong apenas repassa a resposta do serviço.
+    - Descrever como a verificação de saúde passiva retira a instância `b` depois de três respostas `500`.
+    - Explicar por que a instância retirada só volta ao balanceamento com sondagem ativa, ação manual ou reinício do laboratório.
+    - Ligar o `traceparent` enviado na chamada aos *spans* do Kong e de Elegibilidade consultados no Jaeger.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🧭 Como ter o código na sua máquina
+    texto: O código desta ODA está na pasta `codigo/oda-08/` do repositório `odas-arquitetura-software`, que quem concluiu
+      o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. O laboratório usa Docker para executar o Kong,
+      as duas instâncias de Elegibilidade e os serviços de rastreamento em contêineres. A instalação do Docker é opcional
+      e segue a página de preparação do Docker do Módulo 0, porque o Laboratório também mostra a saída emulada de uma execução
+      real gravada em 28/11/2026. Os trechos exibidos nas abas vêm do commit `669d58e`, que o botão Ver no GitHub de cada
+      trecho abre no navegador.
+    links:
+    - rotulo: 'Módulo 0: preparação do ambiente'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
+    - rotulo: 'Módulo 0: preparação do Docker'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/docker/
+    - rotulo: Pasta codigo/oda-08 no GitHub, commit 669d58e
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/669d58e/codigo/oda-08
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do Módulo 4 cobertas por esta ODA. A página Padrões e decisões mostra os mesmos
+      trechos do `kong.yml` com a saída da execução capturada em 28/11/2026. A Oficina de ferramentas declara as políticas
+      no Kong com limite por endereço de origem, enquanto esta ODA conta a cota por consumidor autenticado.
+    links:
+    - &id001
+      rotulo: Material oficial · Gateway como borda técnica
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#gateway-como-borda-tecnica
+    - &id003
+      rotulo: Material oficial · Limites de tráfego e custo operacional
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#limites-seguranca-e-custo-operacional
+    - rotulo: Material oficial · Resiliência na borda
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#resiliencia-na-borda
+    - &id002
+      rotulo: Material oficial · Verificação de saúde passiva como disjuntor
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#verificacao-de-saude-passiva-como-disjuntor
+    - &id004
+      rotulo: Material oficial · Correlação e rastreamento distribuído
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#correlacao-rastreabilidade-e-rastreamento-distribuido
+    - &id006
+      rotulo: Material oficial · Evidência em execução
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#evidencia-em-execucao
+    - &id005
+      rotulo: Material oficial · Oficina, políticas declaradas no kong.yml
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/oficina-de-ferramentas/#as-politicas-declaradas-no-kongyml
+- id: conceitos
+  titulo: Conceitos
+  blocos:
+  - tipo: legenda
+    texto: Esta aba retoma os conceitos do Módulo 4 usados no laboratório e associa cada conceito a um trecho do código. Os
+      trechos do `kong.yml` aparecem no Laboratório junto da saída que cada política produz.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📂 Onde está o código
+    texto: Os arquivos desta aba ficam em `codigo/oda-08/` no repositório `odas-arquitetura-software`. O botão Ver no GitHub
+      de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
+      localiza qualquer arquivo pelo caminho exibido no trecho.
+    links:
+    - rotulo: Pasta codigo/oda-08 no GitHub, commit 669d58e
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/669d58e/codigo/oda-08
+  - tipo: conceito
+    titulo: Percurso de uma consulta pela borda
+    texto: O portal parceiro e o atendimento presencial chamam a rota pública `/hospital/elegibilidades` na porta 18000, onde
+      o Kong recebe a chamada antes de qualquer serviço. O Kong encaminha a chamada a uma das duas instâncias de Elegibilidade
+      e envia ao OpenTelemetry Collector os *spans*, que são os registros das etapas da operação com a respectiva duração.
+      O Collector é o intermediário que recebe essa telemetria e a exporta ao Jaeger, ferramenta que guarda os *traces* das
+      operações e permite consultá-los.
+  - tipo: diagrama
+    id: D-01
+    tipo_diagrama: Fluxo
+    titulo: Consulta e telemetria na borda de Elegibilidade
+    mermaid: "flowchart LR\n    P[\"Portal parceiro<br/>apikey chave-portal-parceiro\"] --> K\n    R[\"Atendimento presencial<br/>apikey\
+      \ chave-atendimento-presencial\"] --> K\n    K[\"Kong na porta 18000<br/>key-auth, rate-limiting<br/>correlation-id,\
+      \ opentelemetry\"] -->|\"round-robin\"| A[\"Elegibilidade a\"]\n    K -->|\"round-robin\"| B[\"Elegibilidade b\"]\n\
+      \    K -.->|\"spans\"| O[\"OpenTelemetry Collector\"]\n    A -.->|\"spans\"| O\n    B -.->|\"spans\"| O\n    O --> J[\"\
+      Jaeger<br/>porta 16686\"]"
+  - tipo: conceito
+    titulo: Gateway como borda técnica
+    texto: Um *API gateway* é o serviço que recebe as chamadas externas e aplica controles comuns a várias rotas antes de
+      encaminhá-las aos serviços internos. Segundo o material oficial, uma regra é candidata ao *gateway* quando independe
+      do recurso consultado, como a recusa de chamadas sem credencial. A regra de que um beneficiário com plano vencido não
+      é elegível depende da situação do plano e por isso pertence a Elegibilidade. O Kong devolve ao consumidor o status e
+      o corpo recebidos do serviço sem interpretar o motivo `plano_vencido`.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-08/elegibilidade/app.py
+    commit: 669d58e
+    contexto: O arquivo `elegibilidade/app.py` é o serviço de Elegibilidade escrito com FastAPI. O dicionário `BENEFICIARIOS`
+      guarda os dados sintéticos e o motivo da inelegibilidade do beneficiário B-002.
+    inicio: 16
+    linhas:
+    - BENEFICIARIOS = {
+    - '    "B-001": {"elegivel": True},'
+    - '    "B-002": {"elegivel": False, "motivo": "plano_vencido"},'
+    - '}'
+    anotacoes:
+    - linha: 18
+      texto: O motivo da recusa é decidido pelo domínio e só aparece neste serviço.
+  - tipo: conceito
+    titulo: Configuração declarativa DB-less
+    texto: No modo DB-less o Kong dispensa o banco de dados de configuração e lê rotas, consumidores e *plugins* do arquivo
+      declarativo `kong.yml`. Um *plugin* é o módulo do Kong que aplica uma política à rota, como a autenticação por chave
+      ou a cota de chamadas. O arquivo é a fonte de verdade da política de borda e passa pela mesma revisão que os demais
+      artefatos do repositório. Segundo o material oficial, a consequência aceita dessa escolha é reconstruir e reiniciar
+      o contêiner do Kong depois de cada alteração no `kong.yml`.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-08/compose.yml
+    commit: 669d58e
+    contexto: O arquivo `compose.yml` declara os cinco contêineres do laboratório. As duas variáveis abaixo desligam o banco
+      de configuração do Kong e indicam o arquivo declarativo que ele deve ler.
+    inicio: 35
+    linhas:
+    - '      KONG_DATABASE: "off"'
+    - '      KONG_DECLARATIVE_CONFIG: /kong/kong.yml'
+    anotacoes:
+    - linha: 35
+      texto: O valor off coloca o Kong no modo DB-less.
+    - linha: 36
+      texto: Caminho do kong.yml dentro do contêiner do Kong.
+  - tipo: conceito
+    titulo: Chave de API e cota por consumidor
+    texto: Uma *API key* é um identificador secreto atribuído a um sistema consumidor e enviado em cada chamada num cabeçalho
+      HTTP. O *plugin* `key-auth` recusa com `401` a chamada sem chave válida e identifica o consumidor dono da chave. A limitação
+      de taxa, chamada em inglês de *rate limiting*, controla quantas chamadas cada consumidor faz numa janela de tempo e
+      recusa o excesso com `429 Too Many Requests`. A cota por consumidor só pode ser contada depois da autenticação, porque
+      o consumidor só é conhecido quando a chave é validada. Segundo o material oficial, a política `local` guarda os contadores
+      na memória de cada nó do Kong, de modo que com várias réplicas o limite efetivo passa a ser o limite configurado multiplicado
+      pelo número de réplicas.
+  - tipo: conceito
+    titulo: Identificador de correlação
+    texto: O *correlation ID* é um identificador de correlação legível por pessoas que liga a resposta recebida pelo consumidor
+      aos logs dos componentes. O *plugin* `correlation-id` aceita o valor enviado pelo consumidor no cabeçalho `X-Correlation-ID`
+      ou gera um UUID quando o cabeçalho está ausente. O Kong devolve esse valor na resposta e o propaga ao serviço. O material
+      oficial descarta o identificador do paciente como *correlation ID*, porque ele expõe um dado pessoal em cada log.
+  - tipo: conceito
+    titulo: Balanceamento e verificação de saúde passiva
+    texto: No Kong, o conjunto de instâncias de um serviço é declarado como *upstream*. Cada instância desse conjunto é chamada
+      de *target* e recebe as chamadas em ordem circular no algoritmo *round-robin*. A verificação de saúde, chamada em inglês
+      de *health check*, é o mecanismo pelo qual o balanceador deixa de enviar tráfego a uma instância com problema. Na verificação
+      passiva, o Kong conta as falhas nas respostas reais que encaminha e retira o *target* do balanceamento quando a contagem
+      atinge o limite configurado. A verificação ativa envia requisições periódicas a um endereço de saúde do *target* e gera
+      tráfego próprio para isso.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-08/elegibilidade/app.py
+    commit: 669d58e
+    contexto: Em `elegibilidade/app.py`, cada resposta informa no cabeçalho `X-Instancia` qual instância atendeu a chamada.
+      O script do Laboratório usa esse cabeçalho para identificar o *target* escolhido pelo Kong.
+    inicio: 48
+    linhas:
+    - '    response.headers["X-Instancia"] = INSTANCIA'
+    anotacoes:
+    - linha: 48
+      texto: INSTANCIA vale a ou b conforme a variável de ambiente do contêiner.
+  - tipo: conceito
+    titulo: Disjuntor na borda
+    texto: O disjuntor, chamado em inglês de *circuit breaker*, interrompe as chamadas a uma dependência quando as falhas
+      recentes atingem um limite configurado. A documentação do Kong trata a verificação passiva como uma forma de disjuntor,
+      porque o Kong deixa de enviar tráfego ao *target* que acumula falhas. Segundo o material oficial, a verificação passiva
+      difere do disjuntor de três estados do Módulo 3 porque não tem estado meio-aberto. Ela só retira *targets* do balanceamento,
+      de modo que a volta da instância exige a verificação ativa ou uma ação manual.
+  - tipo: diagrama
+    id: D-02
+    tipo_diagrama: Estados
+    titulo: Estados de um target com verificação só passiva
+    mermaid: "flowchart LR\n    S[\"saudável<br/>recebe chamadas\"] -->|\"3 respostas 500, 502 ou 503\"| R[\"retirado<br/>não\
+      \ recebe chamadas\"]\n    R -->|\"verificação ativa<br/>ou ação manual\"| S"
+  - tipo: comparativo
+    colunas:
+    - Disjuntor do Módulo 3
+    - Verificação passiva do Kong
+    linhas:
+    - dimensao: Onde é aplicado
+      valores:
+      - Dentro do serviço Exames
+      - No *gateway*, para cada *target* do *upstream*
+    - dimensao: O que é contado
+      valores:
+      - Falhas seguidas da chamada a Elegibilidade
+      - Respostas `500`, `502` ou `503` e prazos esgotados
+    - dimensao: Estado meio-aberto
+      valores:
+      - Libera uma chamada de teste depois do intervalo
+      - Não existe
+    - dimensao: Volta ao tráfego
+      valores:
+      - Automática, depois da chamada de teste bem-sucedida
+      - Só com verificação ativa ou ação manual
+  - tipo: conceito
+    titulo: OpenTelemetry Collector e Jaeger
+    texto: Um *trace* é o registro do percurso de uma operação pelos componentes de um sistema distribuído, com a duração
+      de cada etapa. Cada etapa é chamada de *span* e guarda o nome do serviço e da operação que a executou. O *plugin* `opentelemetry`
+      do Kong e o código de Elegibilidade enviam os *spans* ao OpenTelemetry Collector, intermediário que recebe a telemetria
+      e a exporta ao Jaeger. Segundo o material oficial, o Collector separa quem emite a telemetria de quem a armazena, de
+      modo que a troca da ferramenta de consulta não exige alterar os serviços.
+  - tipo: conceito
+    titulo: Contexto W3C e consulta do trace
+    texto: A recomendação W3C Trace Context define o cabeçalho `traceparent`, que carrega o contexto de rastreamento de um
+      componente para o seguinte. O valor tem quatro campos separados por hífen, que são a versão e o identificador do *trace*
+      com 32 dígitos hexadecimais, o identificador do *span* pai com 16 dígitos e os sinalizadores de amostragem. O Kong extrai
+      e injeta esse contexto no formato W3C, de modo que o *span* de Elegibilidade fica ligado ao *span* do Kong no mesmo
+      *trace*. O script do Laboratório gera o `traceparent` e consulta o Jaeger pela rota `GET /api/traces/{traceId}` da API
+      HTTP.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-08/verificar_borda.py
+    commit: 669d58e
+    contexto: O arquivo `verificar_borda.py` é o script do Laboratório que percorre sete verificações da borda usando só a
+      biblioteca padrão do Python. O trecho abaixo monta o `traceparent` e consulta o *trace* na API HTTP do Jaeger.
+    inicio: 103
+    linhas:
+    - trace_id = secrets.token_hex(16)
+    - traceparent = f"00-{trace_id}-{secrets.token_hex(8)}-01"
+    - 'status, _, _ = chamar(chave=PORTAL, extra={"traceparent": traceparent})'
+    - 'print(f"  chamada com traceparent: status {status}")'
+    - spans = set()
+    - limite = time.time() + 15
+    - 'while time.time() < limite:'
+    - '    try:'
+    - '        with urllib.request.urlopen(JAEGER + trace_id, timeout=5) as r:'
+    - '            dados = json.loads(r.read())["data"][0]'
+    - '        spans = {(dados["processes"][s["processID"]]["serviceName"], s["operationName"])'
+    - '                 for s in dados["spans"]}'
+    anotacoes:
+    - linha: 103
+      texto: Identificador do trace com 32 dígitos hexadecimais.
+    - linha: 104
+      texto: Versão 00, identificador do trace, span pai com 16 dígitos e sinalizador 01 de amostragem.
+    - linha: 111
+      texto: A constante JAEGER aponta para http://localhost:16686/api/traces/.
+    - linha: 113
+      texto: Cada span é lido como o par formado pelo serviço e pelo nome da operação.
+  - tipo: conceito
+    titulo: Evidência em execução e política verificável
+    texto: Segundo o material oficial, uma política verificável é uma regra de governança escrita de modo que o seu cumprimento
+      possa ser conferido por configuração, por teste ou por consulta de telemetria. Cada política do `kong.yml` tem no script
+      do Laboratório uma seção que confere o efeito dela, como o `401` da chamada sem chave e o `429` acima da cota. A consulta
+      do *trace* pela API do Jaeger torna a evidência automatizável, porque o script confirma a ligação entre a configuração
+      declarada e a execução sem depender da interface gráfica.
+  - tipo: conceito
+    titulo: Logs, métricas e traces
+    texto: O material oficial define o log como o registro de um evento ocorrido num componente, com o instante em que ele
+      aconteceu. Uma métrica é uma medida numérica agregada ao longo do tempo, como a contagem de respostas `429` de uma rota.
+      O *trace* responde à pergunta sobre por onde a operação passou e onde ela esperou. O laboratório desta ODA produz logs
+      do Kong e *traces* no Jaeger sem coletar métricas, como também acontece na Oficina de ferramentas do Módulo 4.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções usadas nesta aba.
+    links:
+    - &id007
+      rotulo: Material oficial · API gateway
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#api-gateway-e-agregacao-de-respostas
+    - *id001
+    - rotulo: Material oficial · Configuração externalizada e segredos
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#configuracao-externalizada-e-segredos
+    - &id008
+      rotulo: Material oficial · API key
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#api-key
+    - &id009
+      rotulo: Material oficial · Limitação de taxa
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#limitacao-de-taxa
+    - &id010
+      rotulo: Material oficial · Balanceamento de carga
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#balanceamento-de-carga
+    - &id011
+      rotulo: Material oficial · Disjuntor na borda
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#disjuntor-na-borda
+    - *id002
+    - &id012
+      rotulo: Material oficial · Traces e contexto de rastreamento
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#traces-e-contexto-de-rastreamento
+    - rotulo: Material oficial · Política verificável
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#politica-como-hipotese-executavel
+    - rotulo: Material oficial · Logs
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#logs
+    - rotulo: Material oficial · Métricas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#metricas
+- id: laboratorio
+  titulo: Laboratório
+  blocos:
+  - tipo: legenda
+    texto: O Laboratório executa a borda de governança com Docker ou percorre a saída emulada de uma execução real do mesmo
+      roteiro. Nenhum arquivo precisa ser alterado durante os 12 minutos previstos para a aba.
+  - tipo: glossario
+    titulo: 📘 Conceitos usados nesta aba
+    texto: Os termos técnicos desta aba estão explicados abaixo na ordem em que aparecem.
+    itens:
+    - termo: Terminal
+      definicao: Programa em que se digitam comandos de texto, chamado PowerShell no Windows e Terminal no macOS e no Linux.
+        O VS Code abre um terminal integrado pelo menu Terminal › Novo Terminal.
+    - termo: Docker e contêiner
+      definicao: O Docker executa aplicações em contêineres, que são ambientes isolados com a aplicação e tudo de que ela
+        depende. O comando `docker compose` inicia e encerra de uma vez os contêineres declarados no `compose.yml`.
+    - termo: Saída emulada
+      definicao: Saída gravada numa execução real em 28/11/2026 e reproduzida pelos terminais desta aba. Um aviso acima de
+        cada terminal informa a data e o ambiente em que a gravação foi feita.
+    - termo: Kong
+      definicao: '*API gateway* que recebe as chamadas na porta 18000 e aplica as políticas declaradas no arquivo `kong.yml`,
+        sem banco de dados de configuração.'
+    - termo: Plugin
+      definicao: Módulo do Kong que aplica uma política à rota, como a autenticação por chave ou a cota de chamadas por consumidor.
+    - termo: Upstream e target
+      definicao: O *upstream* é o conjunto de instâncias de um serviço declarado no Kong. Cada instância desse conjunto é
+        um *target*, que recebe chamadas enquanto o Kong o considera saudável.
+    - termo: Verificação de saúde passiva
+      definicao: Contagem de falhas nas respostas reais que retira do balanceamento o *target* que atinge o limite configurado.
+        Sem verificação ativa, o *target* retirado só volta por ação manual ou pelo reinício do laboratório.
+    - termo: Trace, span e Jaeger
+      definicao: Um *trace* é o registro do percurso de uma operação pelos componentes, com um *span* para cada etapa. O Jaeger
+        guarda os *traces* e permite consultá-los na página `http://localhost:16686` ou pela API HTTP.
+  - tipo: faixa
+    estilo: objetivo
+    problema: O portal parceiro e o atendimento presencial consultam Elegibilidade pelo Kong, que precisa autenticar cada
+      consumidor e limitar as chamadas de cada um. O Kong também distribui as chamadas entre duas instâncias de Elegibilidade
+      e registra o percurso de cada operação.
+    impacto: Sem autenticação por chave, qualquer sistema da rede conseguiria consultar a situação dos beneficiários pela
+      rota pública. Sem cota por consumidor, o portal parceiro poderia ocupar a capacidade de Elegibilidade usada pela recepção
+      das unidades. Sem verificação de saúde, a instância com defeito continuaria recebendo metade das chamadas encaminhadas
+      pelo Kong. Sem *trace*, a investigação de uma consulta lenta dependeria da leitura dos logs de cada componente em separado.
+    mecanismo: O Docker Compose inicia o Kong em modo DB-less, as duas instâncias de Elegibilidade, o OpenTelemetry Collector
+      e o Jaeger. O script `verificar_borda.py` envia chamadas pela porta 18000 e imprime o efeito de cada política em sete
+      seções numeradas.
+    comprovacao: A chamada sem chave recebe `401` e o portal parceiro recebe três respostas `429` em seis chamadas seguidas.
+      Depois de três respostas `500` da instância `b`, as seis chamadas seguintes são atendidas só pela instância `a`. O *trace*
+      consultado no Jaeger contém *spans* dos serviços `kong-gateway` e `elegibilidade`.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🐳 Execução com Docker ou saída emulada
+    texto: Com Docker instalado, os comandos dos passos são digitados no terminal do computador e a saída obtida pode ser
+      comparada com a dos terminais emulados. Sem Docker, os botões dos terminais emulados exibem a saída gravada numa execução
+      real em 28/11/2026, com o mesmo roteiro e na mesma ordem. O script `verificar_borda.py` usa só a biblioteca padrão do
+      Python 3, que no macOS e no Linux pode ser chamado pelo comando `python3`.
+    links:
+    - rotulo: 'Módulo 0: preparação do Docker'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/docker/
+  - tipo: passos
+    itens:
+    - titulo: Abrir o terminal na pasta da ODA
+      texto: No VS Code, abra a pasta `odas-arquitetura-software` pelo menu Arquivo › Abrir Pasta e abra um terminal pelo
+        menu Terminal › Novo Terminal. Em seguida, atualize o repositório e entre na pasta da ODA.
+      editor:
+        rotulo: terminal
+        linhas:
+        - git pull
+        - cd codigo/oda-08
+    - titulo: Iniciar os contêineres
+      texto: O comando abaixo constrói as imagens do Kong, de Elegibilidade e do Collector e inicia os cinco contêineres em
+        segundo plano.
+      editor:
+        rotulo: terminal
+        linhas:
+        - docker compose up -d --build
+  - tipo: terminal
+    titulo: terminal emulado · pasta codigo/oda-08
+    captura:
+      data: 28/11/2026
+      ambiente: Docker 29.5.2 com Colima, Kong 3.9.1
+    comandos:
+    - entrada: docker compose up -d --build
+      saida: " Image oda-08-kong Building \n Image oda-08-otel-collector Building \n Image oda-08-elegibilidade-a Building\
+        \ \n Image oda-08-elegibilidade-b Building \n#1 [internal] load local bake definitions\n#1 reading from stdin 2.23kB\
+        \ done\n#1 DONE 0.0s\n\n#2 [elegibilidade-b internal] load build definition from Dockerfile\n#2 transferring dockerfile:\
+        \ 429B done\n#2 DONE 0.0s\n\n#3 [kong internal] load build definition from Dockerfile\n#3 transferring dockerfile:\
+        \ 83B done\n#3 DONE 0.0s\n\n#4 [otel-collector internal] load build definition from Dockerfile\n#4 transferring dockerfile:\
+        \ 145B done\n#4 DONE 0.0s\n\n#5 [elegibilidade-b internal] load metadata for docker.io/library/python:3.12-slim\n\
+        #5 ...\n\n#6 [otel-collector internal] load metadata for docker.io/otel/opentelemetry-collector-contrib:0.111.0\n\
+        #6 DONE 0.6s\n\n#7 [kong internal] load metadata for docker.io/library/kong:3.9.1\n#7 DONE 0.6s\n\n#8 [otel-collector\
+        \ internal] load .dockerignore\n#8 transferring context: 2B done\n#8 DONE 0.0s\n\n#5 [elegibilidade-b internal] load\
+        \ metadata for docker.io/library/python:3.12-slim\n#5 DONE 0.6s\n\n#9 [kong internal] load .dockerignore\n#9 transferring\
+        \ context: 2B done\n#9 DONE 0.0s\n\n#10 [elegibilidade-b internal] load .dockerignore\n#10 transferring context: 2B\
+        \ done\n#10 DONE 0.0s\n\n#11 [otel-collector internal] load build context\n#11 transferring context: 40B done\n#11\
+        \ DONE 0.0s\n\n#12 [kong internal] load build context\n#12 transferring context: 30B done\n#12 DONE 0.0s\n\n#13 [otel-collector\
+        \ 1/2] FROM docker.io/otel/opentelemetry-collector-contrib:0.111.0@sha256:a2a52e43c1a80aa94120ad78c2db68780eb90e6d11c8db5b3ce2f6a0cc6b5029\n\
+        #13 resolve docker.io/otel/opentelemetry-collector-contrib:0.111.0@sha256:a2a52e43c1a80aa94120ad78c2db68780eb90e6d11c8db5b3ce2f6a0cc6b5029\
+        \ 0.0s done\n#13 DONE 0.0s\n\n#14 [otel-collector 2/2] COPY otel-collector.yml /etc/otelcol-contrib/config.yaml\n\
+        #14 CACHED\n\n#15 [kong 1/2] FROM docker.io/library/kong:3.9.1@sha256:76c14b93e989f7f4418039f7f9789ca32564016211c86ac1a18022f4788e7b9c\n\
+        #15 resolve docker.io/library/kong:3.9.1@sha256:76c14b93e989f7f4418039f7f9789ca32564016211c86ac1a18022f4788e7b9c 0.0s\
+        \ done\n#15 DONE 0.0s\n\n#16 [kong 2/2] COPY kong.yml /kong/kong.yml\n#16 CACHED\n\n#17 [elegibilidade-b 1/5] FROM\
+        \ docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016\n#17\
+        \ resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016\
+        \ 0.0s done\n#17 DONE 0.0s\n\n#18 [elegibilidade-b internal] load build context\n#18 transferring context: 28B done\n\
+        #18 DONE 0.0s\n\n#19 [elegibilidade-a 4/5] COPY app.py ./\n#19 CACHED\n\n#20 [elegibilidade-a 2/5] WORKDIR /app\n\
+        #20 CACHED\n\n#21 [elegibilidade-a 3/5] RUN python -m pip install --no-cache-dir     fastapi==0.165.0     uvicorn==0.55.0\
+        \     opentelemetry-sdk==1.45.2     opentelemetry-exporter-otlp-proto-http==1.45.2\n#21 CACHED\n\n#22 [elegibilidade-a\
+        \ 5/5] RUN useradd --create-home --uid 10001 app\n#22 CACHED\n\n#23 [otel-collector] exporting to image\n#23 exporting\
+        \ layers done\n#23 exporting manifest sha256:75a5976afd599adcd736c879ec3fc888bbe0ce3080ec75ecab17c9cba075b2ba done\n\
+        #23 exporting config sha256:1ea3c84c402eabe2febaf2b497c13b2b51f4181e8acbe04e12e7386d30457117 done\n#23 exporting attestation\
+        \ manifest sha256:cac4176b99b5de75ddd21c86ec01bf79521e23f0838df15b0bebb28d8ef4c76d 0.0s done\n#23 exporting manifest\
+        \ list sha256:41538194e9ae7e8e8ecd7b8ccf70717fa3e82437d032cf8312668adcfc68c12a done\n#23 naming to docker.io/library/oda-08-otel-collector:latest\
+        \ done\n#23 unpacking to docker.io/library/oda-08-otel-collector:latest done\n#23 DONE 0.0s\n\n#24 [kong] exporting\
+        \ to image\n#24 exporting layers done\n#24 exporting manifest sha256:9a4a6cf6075e14e770106dc45d8ce07886540e3ac94071474ff4937c20ddb895\
+        \ done\n#24 exporting config sha256:94380dfd4961ffa366501e2b74c3e0ac764d15b1d8d646ffbcaef7e53ab49c1d done\n#24 exporting\
+        \ attestation manifest sha256:5caa5ce11af164fe240c21d6b1016c91a777b882c748becff22b7d9bd95f4ea0 0.0s done\n#24 exporting\
+        \ manifest list sha256:03f67031fa75fc84a0c45dab05def4c4d06d0b93132c3254fba7cc42350e1f96 done\n#24 naming to docker.io/library/oda-08-kong:latest\
+        \ done\n#24 unpacking to docker.io/library/oda-08-kong:latest done\n#24 DONE 0.0s\n\n#25 [elegibilidade-a] exporting\
+        \ to image\n#25 exporting layers done\n#25 exporting manifest sha256:1ded309103f042e463d5204f9b6213584f2de6226edec8bb6ae1a7dd15d92f8f\
+        \ done\n#25 exporting config sha256:05c96447cb77161e863476ad224f1211986be58eda5ed46a6b9b8149ddfbb626 done\n#25 exporting\
+        \ attestation manifest sha256:b7cf437e784e265e187cc0877b042e49212d777b93061d0e9988e194de67f090 0.0s done\n#25 exporting\
+        \ manifest list sha256:7749c4f41acaf0a5d1c2bd501e0476a56951b7ab6f2bb4571176916fd79b5922 done\n#25 naming to docker.io/library/oda-08-elegibilidade-a:latest\
+        \ done\n#25 unpacking to docker.io/library/oda-08-elegibilidade-a:latest done\n#25 DONE 0.0s\n\n#26 [elegibilidade-b]\
+        \ exporting to image\n#26 exporting layers done\n#26 exporting manifest sha256:fee25b9fa66561d0f72a0dba2e198efdcfed41bcf5de2ed9f48d4ce739eace39\
+        \ done\n#26 exporting config sha256:dce3b016e1cf1d717a65749e373cdfd6d10787c7c9f211e4df6d222dcd3ee1b4 done\n#26 exporting\
+        \ attestation manifest sha256:10016de617607970e35fd91ea74364eb85aa9a9412af1349c8380eefe390eb8a 0.0s done\n#26 exporting\
+        \ manifest list sha256:0f050644613e5b5bf4dc9926979f69d727bf119648b91885cfc9da79b61f661a done\n#26 naming to docker.io/library/oda-08-elegibilidade-b:latest\
+        \ done\n#26 unpacking to docker.io/library/oda-08-elegibilidade-b:latest done\n#26 DONE 0.1s\n\n#27 [otel-collector]\
+        \ resolving provenance for metadata file\n#27 DONE 0.0s\n\n#28 [kong] resolving provenance for metadata file\n#28\
+        \ DONE 0.0s\n\n#29 [elegibilidade-b] resolving provenance for metadata file\n#29 DONE 0.0s\n\n#30 [elegibilidade-a]\
+        \ resolving provenance for metadata file\n#30 DONE 0.0s\n Image oda-08-otel-collector Built \n Image oda-08-elegibilidade-b\
+        \ Built \n Image oda-08-elegibilidade-a Built \n Image oda-08-kong Built \n Network oda-08_application-net Creating\
+        \ \n Network oda-08_application-net Created \n Container oda-08-otel-collector-1 Creating \n Container oda-08-jaeger-1\
+        \ Creating \n Container oda-08-otel-collector-1 Created \n Container oda-08-elegibilidade-b-1 Creating \n Container\
+        \ oda-08-elegibilidade-a-1 Creating \n Container oda-08-jaeger-1 Created \n Container oda-08-elegibilidade-a-1 Created\
+        \ \n Container oda-08-elegibilidade-b-1 Created \n Container oda-08-kong-1 Creating \n Container oda-08-kong-1 Created\
+        \ \n Container oda-08-jaeger-1 Starting \n Container oda-08-otel-collector-1 Starting \n Container oda-08-jaeger-1\
+        \ Started \n Container oda-08-otel-collector-1 Started \n Container oda-08-otel-collector-1 Waiting \n Container oda-08-otel-collector-1\
+        \ Waiting \n Container oda-08-otel-collector-1 Healthy \n Container oda-08-otel-collector-1 Healthy \n Container oda-08-elegibilidade-b-1\
+        \ Starting \n Container oda-08-elegibilidade-a-1 Starting \n Container oda-08-elegibilidade-a-1 Started \n Container\
+        \ oda-08-elegibilidade-b-1 Started \n Container oda-08-elegibilidade-b-1 Waiting \n Container oda-08-otel-collector-1\
+        \ Waiting \n Container oda-08-elegibilidade-a-1 Waiting \n Container oda-08-otel-collector-1 Healthy \n Container\
+        \ oda-08-elegibilidade-b-1 Healthy \n Container oda-08-elegibilidade-a-1 Healthy \n Container oda-08-kong-1 Starting\
+        \ \n Container oda-08-kong-1 Started "
+      origem: capturado
+      dica: Constrói as imagens e inicia os cinco contêineres.
+    cenarios:
+    - rotulo: Executar docker compose up -d --build
+      comando: docker compose up -d --build
+  - tipo: faixa
+    estilo: sucesso
+    texto: As linhas `Healthy` mostram que o Kong só foi iniciado depois que o Collector e as duas instâncias de Elegibilidade
+      passaram na verificação de saúde declarada no `compose.yml`.
+  - tipo: passos
+    itens:
+    - titulo: Conferir os contêineres
+      texto: O comando abaixo lista os cinco contêineres com o estado de cada um e as portas publicadas no computador.
+      editor:
+        rotulo: terminal
+        linhas:
+        - docker compose ps
+  - tipo: terminal
+    titulo: terminal emulado · pasta codigo/oda-08
+    captura:
+      data: 28/11/2026
+      ambiente: Docker 29.5.2 com Colima, Kong 3.9.1
+    comandos:
+    - entrada: docker compose ps
+      saida: 'NAME                       IMAGE                             COMMAND                  SERVICE           CREATED         STATUS                                     PORTS
+
+        oda-08-elegibilidade-a-1   oda-08-elegibilidade-a            "python -m uvicorn a…"   elegibilidade-a   5 seconds
+        ago   Up 2 seconds (healthy)                     8000/tcp
+
+        oda-08-elegibilidade-b-1   oda-08-elegibilidade-b            "python -m uvicorn a…"   elegibilidade-b   5 seconds
+        ago   Up 2 seconds (healthy)                     0.0.0.0:18102->8000/tcp, [::]:18102->8000/tcp
+
+        oda-08-jaeger-1            jaegertracing/all-in-one:1.62.0   "/go/bin/all-in-one-…"   jaeger            6 seconds
+        ago   Up 5 seconds (healthy)                     4317-4318/tcp, 5775/udp, 5778/tcp, 9411/tcp, 14250/tcp, 14268/tcp,
+        6831-6832/udp, 0.0.0.0:16686->16686/tcp, [::]:16686->16686/tcp
+
+        oda-08-kong-1              oda-08-kong                       "/docker-entrypoint.…"   kong              5 seconds
+        ago   Up Less than a second (health: starting)   8001/tcp, 8443-8444/tcp, 0.0.0.0:18000->8000/tcp, [::]:18000->8000/tcp
+
+        oda-08-otel-collector-1    oda-08-otel-collector             "/otelcol-contrib --…"   otel-collector    6 seconds
+        ago   Up 5 seconds (healthy)                     4317/tcp, 55678-55679/tcp'
+      origem: capturado
+      dica: Lista os contêineres, o estado e as portas.
+    cenarios:
+    - rotulo: Executar docker compose ps
+      comando: docker compose ps
+  - tipo: faixa
+    estilo: dica
+    texto: 'Na gravação, o Kong aparece como `health: starting` porque o comando foi executado menos de um segundo depois
+      do início do contêiner. O script de verificação espera até 30 segundos pela primeira resposta do Kong antes de começar.'
+  - tipo: passos
+    itens:
+    - titulo: Executar as verificações da borda
+      texto: O script envia chamadas ao Kong pela porta 18000 e imprime o resultado de sete verificações numeradas.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python verificar_borda.py
+  - tipo: terminal
+    titulo: terminal emulado · pasta codigo/oda-08
+    captura:
+      data: 28/11/2026
+      ambiente: Docker 29.5.2 com Colima, Kong 3.9.1
+    comandos:
+    - entrada: python verificar_borda.py
+      saida: "\n[1] Sem chave\n  status 401 (esperado 401)\n\n[2] Chave válida, B-001\n  status 200, elegivel=True\n  X-Correlation-ID\
+        \ ecoado: ODA08-CORR-001\n  X-Instancia presente: True\n\n[3] B-002, plano vencido\n  status 200, elegivel=False,\
+        \ motivo=plano_vencido\n\n[4] Cota de 3 por segundo por consumidor\n  portal-parceiro, 6 chamadas: 3 com 200, 3 com\
+        \ 429\n  429 traz Retry-After=1, X-RateLimit-Limit-Second=3\n  atendimento-presencial em seguida: status 200 (cota\
+        \ separada)\n\n[5] Balanceamento round-robin\n  instâncias que responderam: ['a', 'b']\n\n[6] Healthcheck passivo\
+        \ com a instância b falhando\n  respostas 500 recebidas até a retirada: 3\n  6 chamadas seguintes: status [200], instâncias\
+        \ ['a']\n\n[7] Rastro distribuído no Jaeger\n  chamada com traceparent: status 200\n  elegibilidade: GET /elegibilidades/{beneficiario_id}\n\
+        \  elegibilidade: fastapi.dependencies\n  elegibilidade: fastapi.endpoint\n  elegibilidade: fastapi.serialization\n\
+        \  kong-gateway: kong"
+      origem: capturado
+      dica: Executa as sete verificações da borda.
+    cenarios:
+    - rotulo: Executar verificar_borda.py
+      comando: python verificar_borda.py
+  - tipo: conceito
+    titulo: Autenticação e correlação nas seções 1 e 2
+    texto: A seção [1] chama a rota sem o cabeçalho `apikey` e recebe `401` do *plugin* `key-auth`. A seção [2] usa a chave
+      do portal parceiro e envia o *correlation ID* `ODA08-CORR-001`, que o Kong devolve no cabeçalho `X-Correlation-ID` da
+      resposta. O cabeçalho `X-Instancia` presente na resposta confirma que uma das duas instâncias de Elegibilidade atendeu
+      a chamada.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-08/kong/kong.yml
+    commit: 669d58e
+    contexto: O arquivo `kong/kong.yml` é a configuração declarativa do Kong. O trecho declara os dois consumidores com as
+      chaves didáticas e o *plugin* `key-auth`, que exige a chave no cabeçalho `apikey`.
+    inicio: 39
+    linhas:
+    - 'consumers:'
+    - '  - username: portal-parceiro'
+    - '    keyauth_credentials:'
+    - '      - key: chave-portal-parceiro'
+    - '  - username: atendimento-presencial'
+    - '    keyauth_credentials:'
+    - '      - key: chave-atendimento-presencial'
+    - ''
+    - 'plugins:'
+    - '  # Autenticação: sem chave válida no cabeçalho apikey, resposta 401.'
+    - '  - name: key-auth'
+    - '    config:'
+    - '      key_names: [apikey]'
+    - '      hide_credentials: true'
+    anotacoes:
+    - linha: 40
+      texto: Consumidor do portal parceiro.
+    - linha: 42
+      texto: Chave didática enviada no cabeçalho apikey.
+    - linha: 51
+      texto: Nome do cabeçalho que carrega a chave.
+    - linha: 52
+      texto: A chave é retirada da requisição antes de chegar a Elegibilidade.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-08/kong/kong.yml
+    commit: 669d58e
+    contexto: Ainda em `kong/kong.yml`, o *plugin* `correlation-id` define o cabeçalho de correlação e o comportamento quando
+      o consumidor não envia um valor.
+    inicio: 61
+    linhas:
+    - '  # Correlação: gera um UUID quando o cliente não envia e devolve na resposta.'
+    - '  - name: correlation-id'
+    - '    config:'
+    - '      header_name: X-Correlation-ID'
+    - '      generator: uuid'
+    - '      echo_downstream: true'
+    anotacoes:
+    - linha: 64
+      texto: Nome do cabeçalho de correlação.
+    - linha: 65
+      texto: Gera um UUID quando o consumidor não envia o cabeçalho.
+    - linha: 66
+      texto: Devolve o valor ao consumidor na resposta.
+  - tipo: conceito
+    titulo: Regra de domínio na seção 3
+    texto: A seção [3] consulta o beneficiário B-002 e recebe `200` com `elegivel=False` e `motivo=plano_vencido`. O Kong
+      repassa o corpo recebido de Elegibilidade sem interpretá-lo, porque nenhuma linha do `kong.yml` trata da situação do
+      plano. A decisão sobre o plano vencido fica no dicionário `BENEFICIARIOS` de `elegibilidade/app.py`, mostrado na aba
+      Conceitos.
+  - tipo: conceito
+    titulo: Cota por consumidor na seção 4
+    texto: 'A seção [4] faz seis chamadas seguidas com a chave do portal parceiro e recebe três respostas `200` e três respostas
+      `429`. A resposta `429` traz `Retry-After=1` e `X-RateLimit-Limit-Second=3`, que informam ao consumidor a espera e a
+      cota. A chamada seguinte do atendimento presencial recebe `200`, porque a cota dele é contada em separado com `limit_by:
+      consumer`. A Oficina de ferramentas do Módulo 4 conta a cota por endereço IP, o que daria uma única cota a consumidores
+      atrás do mesmo endereço.'
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-08/kong/kong.yml
+    commit: 669d58e
+    contexto: Ainda em `kong/kong.yml`, o *plugin* `rate-limiting` declara a cota de chamadas por segundo para cada consumidor
+      autenticado.
+    inicio: 53
+    linhas:
+    - '  # Cota: 3 requisições por segundo para cada consumidor, contadas localmente no nó.'
+    - '  - name: rate-limiting'
+    - '    config:'
+    - '      second: 3'
+    - '      policy: local'
+    - '      limit_by: consumer'
+    - '      fault_tolerant: false'
+    - '      hide_client_headers: false'
+    anotacoes:
+    - linha: 56
+      texto: Cota de três chamadas por segundo.
+    - linha: 57
+      texto: Contadores guardados na memória deste nó do Kong.
+    - linha: 58
+      texto: A cota é contada por consumidor autenticado.
+    - linha: 60
+      texto: Os cabeçalhos X-RateLimit são devolvidos ao consumidor.
+  - tipo: conceito
+    titulo: Balanceamento e retirada da instância b nas seções 5 e 6
+    texto: A seção [5] faz seis chamadas espaçadas e registra que as instâncias `a` e `b` responderam, conforme o algoritmo
+      `round-robin` do *upstream*. A seção [6] chama a rota administrativa `POST /falhar` na instância `b`, que passa a responder
+      `500` a todas as consultas. As três respostas `500` recebidas pelo consumidor alimentam a contagem da verificação passiva
+      e retiram `b` do balanceamento. Depois da retirada, as seis chamadas seguintes recebem só respostas `200` da instância
+      `a`, conforme a última linha da seção [6].
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-08/kong/kong.yml
+    commit: 669d58e
+    contexto: Ainda em `kong/kong.yml`, o *upstream* `elegibilidade-upstream` declara o algoritmo de balanceamento, a verificação
+      de saúde passiva e os dois *targets*.
+    inicio: 7
+    linhas:
+    - 'upstreams:'
+    - '  - name: elegibilidade-upstream'
+    - '    algorithm: round-robin'
+    - '    healthchecks:'
+    - '      passive:'
+    - '        type: http'
+    - '        healthy:'
+    - '          successes: 1'
+    - '          http_statuses: [200, 404]'
+    - '        unhealthy:'
+    - '          http_failures: 3'
+    - '          http_statuses: [500, 502, 503]'
+    - '          timeouts: 3'
+    - '    targets:'
+    - '      - target: elegibilidade-a:8000'
+    - '      - target: elegibilidade-b:8000'
+    anotacoes:
+    - linha: 9
+      texto: Distribuição das chamadas em ordem circular.
+    - linha: 11
+      texto: Só a verificação passiva está declarada.
+    - linha: 15
+      texto: O 404 de beneficiário não encontrado conta como resposta saudável.
+    - linha: 17
+      texto: Três falhas retiram o target do balanceamento.
+    - linha: 18
+      texto: Status contados como falha.
+    - linha: 21
+      texto: Instância a.
+    - linha: 22
+      texto: Instância b.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-08/elegibilidade/app.py
+    commit: 669d58e
+    contexto: Em `elegibilidade/app.py`, a rota administrativa `POST /falhar` existe só para a demonstração e coloca a instância
+      em falha. O `compose.yml` publica essa rota no computador apenas para a instância `b`, pela porta 18102.
+    inicio: 57
+    linhas:
+    - '@app.post("/falhar")'
+    - 'def falhar():'
+    - '    """Rota administrativa só para a demonstração."""'
+    - '    estado["falhando"] = True'
+    - '    return {"falhando": True, "instancia": INSTANCIA}'
+    - ''
+    - ''
+    - '@app.get("/elegibilidades/{beneficiario_id}")'
+    - 'def consultar(beneficiario_id: str):'
+    - '    if estado["falhando"]:'
+    - '        return JSONResponse({"codigo": "falha_simulada"}, status_code=500)'
+    anotacoes:
+    - linha: 60
+      texto: A instância passa ao estado de falha.
+    - linha: 67
+      texto: Em falha, toda consulta recebe 500.
+  - tipo: conceito
+    titulo: Log da verificação passiva
+    texto: O log do Kong na mesma execução registra um incremento do contador de falhas de `elegibilidade-b` por segundo,
+      de `(1/3)` às 19:20:21 até `(3/3)` às 19:20:23. As três linhas abaixo foram filtradas do log do contêiner do Kong, que
+      o comando `docker compose logs kong` exibe por inteiro. O arquivo `capturas/08-kong-healthcheck-passivo-log.txt` da
+      pasta da ODA guarda essas três linhas.
+  - tipo: editor
+    rotulo: log
+    origem: executado
+    linhas:
+    - 'kong-1  | 2026/11/28 19:20:21 [warn] 1405#0: *671 [lua] healthcheck.lua:1375: log(): [healthcheck] (0dc6f45b-8f8d-40d2-a504-473544ee190b:elegibilidade-upstream)
+      unhealthy HTTP increment (1/3) for ''elegibilidade-b(172.18.0.5:8000)'' while logging request'
+    - 'kong-1  | 2026/11/28 19:20:22 [warn] 1405#0: *673 [lua] healthcheck.lua:1375: log(): [healthcheck] (0dc6f45b-8f8d-40d2-a504-473544ee190b:elegibilidade-upstream)
+      unhealthy HTTP increment (2/3) for ''elegibilidade-b(172.18.0.5:8000)'' while logging request'
+    - 'kong-1  | 2026/11/28 19:20:23 [warn] 1405#0: *675 [lua] healthcheck.lua:1375: log(): [healthcheck] (0dc6f45b-8f8d-40d2-a504-473544ee190b:elegibilidade-upstream)
+      unhealthy HTTP increment (3/3) for ''elegibilidade-b(172.18.0.5:8000)'' while logging request'
+  - tipo: faixa
+    estilo: quebra
+    texto: A verificação passiva só retira *targets* e nunca os devolve sem ajuda, porque o `kong.yml` não declara verificação
+      ativa. A instância `b` fica fora do balanceamento até o laboratório ser reiniciado com `docker compose down` seguido
+      de `docker compose up -d`. A gravação de 28/11/2026 repetiu esse ciclo e obteve na segunda execução do script uma saída
+      idêntica à primeira.
+  - tipo: conceito
+    titulo: Trace distribuído na seção 7
+    texto: A seção [7] envia um `traceparent` gerado pelo script e consulta o Jaeger pelo identificador do *trace*. O *trace*
+      encontrado contém um *span* do serviço `kong-gateway` e quatro *spans* do serviço `elegibilidade`, todos ligados ao
+      mesmo identificador. O nome da operação usa o modelo de rota `/elegibilidades/{beneficiario_id}`, de modo que o *trace*
+      não guarda o identificador do beneficiário.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-08/kong/kong.yml
+    commit: 669d58e
+    contexto: Ainda em `kong/kong.yml`, o *plugin* `opentelemetry` envia os *spans* do Kong ao Collector e propaga o contexto
+      de rastreamento no formato W3C.
+    inicio: 67
+    linhas:
+    - '  # Rastreamento: exporta spans ao Collector e propaga o contexto no formato W3C.'
+    - '  - name: opentelemetry'
+    - '    config:'
+    - '      traces_endpoint: http://otel-collector:4318/v1/traces'
+    - '      resource_attributes:'
+    - '        service.name: kong-gateway'
+    - '      sampling_rate: 1'
+    - '      propagation:'
+    - '        default_format: w3c'
+    - '        extract: [w3c]'
+    - '        inject: [w3c]'
+    anotacoes:
+    - linha: 70
+      texto: Endereço do Collector que recebe os spans.
+    - linha: 72
+      texto: Nome do serviço do Kong no Jaeger.
+    - linha: 73
+      texto: Um trace para cada requisição.
+    - linha: 76
+      texto: Extrai o contexto recebido do consumidor.
+    - linha: 77
+      texto: Injeta o traceparent na chamada a Elegibilidade.
+  - tipo: passos
+    itens:
+    - titulo: Abrir o Jaeger no navegador
+      texto: Com os contêineres em execução, abra o endereço `http://localhost:16686` no navegador e escolha o serviço `kong-gateway`
+        ou `elegibilidade` na busca. Sem Docker, a seção [7] da saída emulada lista os *spans* que a API do Jaeger devolveu
+        para o *trace* gerado pelo script.
+    - titulo: Encerrar o laboratório
+      texto: O comando abaixo para e remove os cinco contêineres e a rede criada pelo Compose. Ele também é o primeiro passo
+        para executar o script de novo com a instância `b` de volta ao balanceamento.
+      editor:
+        rotulo: terminal
+        linhas:
+        - docker compose down
+  - tipo: terminal
+    titulo: terminal emulado · pasta codigo/oda-08
+    captura:
+      data: 28/11/2026
+      ambiente: Docker 29.5.2 com Colima, Kong 3.9.1
+    comandos:
+    - entrada: docker compose down
+      saida: " Container oda-08-kong-1 Stopping \n Container oda-08-jaeger-1 Stopping \n Container oda-08-kong-1 Stopped \n\
+        \ Container oda-08-kong-1 Removing \n Container oda-08-kong-1 Removed \n Container oda-08-elegibilidade-a-1 Stopping\
+        \ \n Container oda-08-elegibilidade-b-1 Stopping \n Container oda-08-elegibilidade-b-1 Stopped \n Container oda-08-elegibilidade-b-1\
+        \ Removing \n Container oda-08-elegibilidade-b-1 Removed \n Container oda-08-elegibilidade-a-1 Stopped \n Container\
+        \ oda-08-elegibilidade-a-1 Removing \n Container oda-08-elegibilidade-a-1 Removed \n Container oda-08-otel-collector-1\
+        \ Stopping \n Container oda-08-otel-collector-1 Stopped \n Container oda-08-otel-collector-1 Removing \n Container\
+        \ oda-08-otel-collector-1 Removed \n Container oda-08-jaeger-1 Stopped \n Container oda-08-jaeger-1 Removing \n Container\
+        \ oda-08-jaeger-1 Removed \n Network oda-08_application-net Removing \n Network oda-08_application-net Removed "
+      origem: capturado
+      dica: Para e remove os contêineres e a rede.
+    cenarios:
+    - rotulo: Executar docker compose down
+      comando: docker compose down
+  - tipo: faixa
+    estilo: erro
+    sintoma: O terminal mostra `Cannot connect to the Docker daemon` ou `error during connect` ao executar `docker compose`.
+    causa: O serviço em segundo plano do Docker está parado porque o Docker Desktop não foi aberto ou o Colima não foi iniciado.
+    correcao: Abra o Docker Desktop ou execute `colima start` e repita o comando, conforme a página de preparação do Docker
+      do Módulo 0.
+  - tipo: faixa
+    estilo: erro
+    sintoma: O terminal mostra `port is already allocated` ou `address already in use` ao iniciar os contêineres.
+    causa: Outro programa usa a porta 18000, 18102 ou 16686, como a oficina do Módulo 4 ainda em execução.
+    correcao: Encerre a oficina com `docker compose down` na pasta dela ou identifique o programa com `lsof -i :18000` no
+      macOS e no Linux.
+  - tipo: faixa
+    estilo: erro
+    sintoma: O script termina com a mensagem `Kong não respondeu em 30 s` antes da seção [1].
+    causa: O Kong não respondeu na porta 18000 dentro dos 30 segundos que o script espera depois de iniciar.
+    correcao: Confira com `docker compose ps` se o Kong aparece como `healthy` e execute o script de novo.
+  - tipo: checklist
+    titulo: Checklist final
+    itens:
+    - A chamada sem chave recebeu `401` na seção [1].
+    - O valor `ODA08-CORR-001` voltou no cabeçalho `X-Correlation-ID` na seção [2].
+    - O beneficiário B-002 recebeu `motivo=plano_vencido` decidido por Elegibilidade.
+    - O portal parceiro recebeu três respostas `429` em seis chamadas e o atendimento presencial recebeu `200`.
+    - Depois de três respostas `500`, só a instância `a` atendeu as chamadas.
+    - O *trace* da seção [7] contém *spans* de `kong-gateway` e de `elegibilidade`.
+    - O laboratório foi encerrado com `docker compose down`.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: As seções com código da página Padrões e decisões trazem os mesmos trechos do `kong.yml` e as seções [4] a [7]
+      da execução capturada em 28/11/2026. A Oficina de ferramentas descreve as políticas declaradas no Kong do laboratório
+      anterior do Módulo 4.
+    links:
+    - *id003
+    - rotulo: Material oficial · Balanceamento entre instâncias
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#balanceamento-entre-instancias
+    - *id002
+    - *id004
+    - *id005
+    - *id006
+- id: verificacao
+  titulo: Verificação
+  blocos:
+  - tipo: legenda
+    texto: As perguntas abaixo tratam do conteúdo do Módulo 4 do material oficial. Cada alternativa exibe uma explicação depois
+      da escolha.
+  - tipo: quiz
+    perguntas:
+    - enunciado: Segundo o material oficial, o que é um *API gateway*?
+      alternativas:
+      - texto: Um serviço que recebe as chamadas externas e aplica controles comuns a várias rotas antes de encaminhá-las.
+        correta: true
+        explicacao: Richardson separa o roteamento das funções de borda, como a autenticação e a limitação de taxa.
+      - texto: Um serviço que decide as regras de domínio de todos os serviços internos.
+        correta: false
+        explicacao: A regra de domínio continua no serviço, como a regra do plano vencido em Elegibilidade.
+      - texto: Um banco de dados compartilhado pelos serviços internos.
+        correta: false
+        explicacao: O *gateway* fica entre o consumidor e os serviços e não guarda os dados de domínio.
+    - enunciado: Segundo o material oficial, quando uma regra é candidata ao *gateway*?
+      alternativas:
+      - texto: Quando independe do recurso consultado e protege a entrada de vários serviços.
+        correta: true
+        explicacao: A recusa de chamadas sem credencial é o exemplo citado pelo material.
+      - texto: Quando depende da situação do plano do beneficiário.
+        correta: false
+        explicacao: Essa informação está no banco de Elegibilidade, por isso a regra pertence ao serviço.
+      - texto: Quando a equipe do serviço prefere não manter a regra.
+        correta: false
+        explicacao: A heurística examina a informação de que a regra precisa para ser aplicada.
+    - enunciado: Segundo o material oficial, o que uma *API key* identifica?
+      alternativas:
+      - texto: A aplicação que chama a API.
+        correta: true
+        explicacao: A chave não traz informação sobre a pessoa que usa a aplicação.
+      - texto: A pessoa que usa a aplicação e as permissões dela.
+        correta: false
+        explicacao: Uma chave comum não carrega prazo de validade nem lista de permissões.
+      - texto: O beneficiário consultado na chamada.
+        correta: false
+        explicacao: O beneficiário aparece no caminho da rota, separado da credencial do consumidor.
+    - enunciado: Segundo o material oficial, qual código HTTP comunica a recusa por limitação de taxa?
+      alternativas:
+      - texto: '`429 Too Many Requests`'
+        correta: true
+        explicacao: O código é definido na RFC 6585, com o cabeçalho opcional `Retry-After`.
+      - texto: '`401 Unauthorized`'
+        correta: false
+        explicacao: O código `401` indica a falta de credencial válida.
+      - texto: '`500 Internal Server Error`'
+        correta: false
+        explicacao: A recusa por cota com `500` impede o consumidor de distinguir excesso de chamadas de falha do serviço.
+    - enunciado: Segundo o material oficial, o que acontece com a política `local` do *plugin* `rate-limiting` quando há várias
+        réplicas do Kong?
+      alternativas:
+      - texto: A contagem deixa de ser coordenada e o limite efetivo é multiplicado pelo número de réplicas.
+        correta: true
+        explicacao: Cada réplica guarda os próprios contadores na memória.
+      - texto: As réplicas passam a dividir um contador único.
+        correta: false
+        explicacao: O contador compartilhado exige as políticas `cluster` ou `redis` do *plugin*.
+      - texto: O Kong recusa a configuração com mais de uma réplica.
+        correta: false
+        explicacao: O material descreve a divergência da contagem sem citar recusa da configuração.
+    - enunciado: Segundo o material oficial, como funciona a verificação de saúde passiva?
+      alternativas:
+      - texto: O balanceador observa as respostas do tráfego real e retira a instância que acumula falhas.
+        correta: true
+        explicacao: O Kong conta as falhas nas respostas que ele mesmo encaminha.
+      - texto: O balanceador chama periodicamente um endereço de saúde de cada instância.
+        correta: false
+        explicacao: Essa é a verificação ativa, que gera tráfego próprio.
+      - texto: Cada instância avisa o balanceador antes de falhar.
+        correta: false
+        explicacao: A verificação passiva depende só das respostas observadas pelo balanceador.
+    - enunciado: Segundo o material oficial, como a verificação passiva do Kong difere do disjuntor de três estados do Módulo
+        3?
+      alternativas:
+      - texto: Ela não tem estado meio-aberto e não devolve o *target* ao balanceamento sozinha.
+        correta: true
+        explicacao: A volta da instância exige a verificação ativa ou uma ação manual.
+      - texto: Ela libera uma chamada de teste depois do tempo de abertura.
+        correta: false
+        explicacao: A chamada de teste caracteriza o estado meio-aberto do disjuntor do Módulo 3.
+      - texto: Ela só funciona com uma única instância no *upstream*.
+        correta: false
+        explicacao: A verificação passiva retira um *target* e mantém os demais no balanceamento.
+    - enunciado: Segundo o material oficial, que condição permite servir no *gateway* uma elegibilidade guardada em *cache*?
+      alternativas:
+      - texto: Uma decisão do dono de Elegibilidade sobre o tempo de vida máximo e a marcação da resposta.
+        correta: true
+        explicacao: Sem essa decisão, a resposta da borda à indisponibilidade de Elegibilidade é um `503` explícito.
+      - texto: Qualquer tempo de vida configurado pela equipe de plataforma.
+        correta: false
+        explicacao: Uma resposta guardada por uma hora pode declarar elegível um plano que venceu nesse intervalo.
+      - texto: Uma resposta alternativa que declare o beneficiário elegível.
+        correta: false
+        explicacao: Essa resposta permitiria um exame que o plano depois se recusa a pagar.
+    - enunciado: Segundo o material oficial, qual é o uso principal do cabeçalho `traceparent`?
+      alternativas:
+      - texto: Ligar os *spans* de uma execução para montar o *trace* no Jaeger.
+        correta: true
+        explicacao: O cabeçalho segue a recomendação W3C Trace Context e carrega os identificadores do *trace* e do *span*
+          pai.
+      - texto: Buscar nos logs a operação relatada pelo consumidor.
+        correta: false
+        explicacao: Esse é o uso principal do *correlation ID*, que o Kong devolve ao consumidor.
+      - texto: Transportar o identificador do paciente entre os serviços.
+        correta: false
+        explicacao: O material desaconselha expor o identificador do paciente nos sinais, porque ele é um dado pessoal.
+    - enunciado: Segundo o material oficial, qual é o orçamento de erro de um SLO que exige sucesso em 99,9% das chamadas?
+      alternativas:
+      - texto: 0,1% das chamadas da janela de tempo.
+        correta: true
+        explicacao: O orçamento de erro é a quantidade de falhas que o SLO admite na janela.
+      - texto: 99,9% das chamadas da janela de tempo.
+        correta: false
+        explicacao: Esse valor é a meta de sucesso do próprio SLO.
+      - texto: Nenhuma falha durante a janela.
+        correta: false
+        explicacao: Um SLO abaixo de 100% admite uma quantidade de falhas dentro da janela.
+  - tipo: resumo
+  - tipo: checklist
+    titulo: Para revisar depois da aula
+    itens:
+    - Ler a seção Verificação de saúde passiva como disjuntor da página Padrões e decisões.
+    - Comparar a saída da execução com Docker com as seções [4] a [7] reproduzidas na página Padrões e decisões.
+    - Reler a seção Traces e contexto de rastreamento da página de conceitos do Módulo 4.
+    - Ler a seção Resposta alternativa e cache no gateway antes do exercício de política de borda.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do material oficial cobertas pelas perguntas.
+    links:
+    - *id007
+    - *id001
+    - *id008
+    - *id009
+    - *id003
+    - *id010
+    - *id002
+    - *id011
+    - rotulo: Material oficial · Cache no gateway
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#cache-no-gateway
+    - rotulo: Material oficial · Resposta alternativa e cache no gateway
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#resposta-alternativa-e-cache-no-gateway
+    - *id012
+    - rotulo: Material oficial · SLO e orçamento de erro
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/conceitos/#slo-e-orcamento-de-erro

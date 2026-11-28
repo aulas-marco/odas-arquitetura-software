@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const ODAS = ['oda-01', 'oda-02', 'oda-03', 'oda-04', 'oda-05', 'oda-06'];
+const ODAS = ['oda-01', 'oda-02', 'oda-03', 'oda-04', 'oda-05', 'oda-06', 'oda-07', 'oda-08'];
 const ABAS = ['objetivo', 'conceitos', 'laboratorio', 'verificacao'];
 
 function vigiarErros(page) {
@@ -48,11 +48,13 @@ test('oda-03: o terminal simulado reproduz o NOT_FOUND do gRPC', async ({ page }
   await expect(painel.locator('.terminal__tela').nth(1)).toContainText('NOT_FOUND');
 });
 
-for (const oda of ['oda-03', 'oda-04', 'oda-05', 'oda-06']) {
+const DIAGRAMAS_CONCEITOS = { 'oda-03': 1, 'oda-04': 1, 'oda-05': 1, 'oda-06': 1, 'oda-07': 1, 'oda-08': 2 };
+
+for (const [oda, quantidade] of Object.entries(DIAGRAMAS_CONCEITOS)) {
   test(`${oda}: os diagramas da aba Conceitos viram SVG`, async ({ page }) => {
     await page.goto(`/${oda}/#conceitos`);
     const painel = page.locator('#painel-conceitos');
-    await expect(painel.locator('.diagrama__area svg')).toHaveCount(1, { timeout: 15000 });
+    await expect(painel.locator('.diagrama__area svg')).toHaveCount(quantidade, { timeout: 15000 });
     await expect(painel.locator('.bloco-erro')).toHaveCount(0);
   });
 }
@@ -73,4 +75,23 @@ test('oda-06: o terminal simulado reproduz a compensação da SAGA', async ({ pa
   await campo.fill('python demo.py');
   await campo.press('Enter');
   await expect(painel.locator('.terminal__tela').first()).toContainText('requer_intervencao');
+});
+
+test('oda-07: o terminal simulado reproduz a recusa 401 por credencial ausente', async ({ page }) => {
+  await page.goto('/oda-07/#laboratorio');
+  const painel = page.locator('#painel-laboratorio');
+  const campo = painel.getByLabel('Digite um comando').first();
+  await campo.fill('python demo_autenticacao.py');
+  await campo.press('Enter');
+  await expect(painel.locator('.terminal__tela').first()).toContainText('401 credencial_ausente');
+});
+
+test('oda-08: o terminal emulado mostra o aviso de saída emulada e a verificação da borda', async ({ page }) => {
+  await page.goto('/oda-08/#laboratorio');
+  const painel = page.locator('#painel-laboratorio');
+  await expect(painel.locator('.faixa--captura').first()).toContainText('Saída emulada a partir de uma execução real registrada em 28/11/2026');
+  const campo = painel.getByLabel('Digite um comando').nth(2);
+  await campo.fill('python verificar_borda.py');
+  await campo.press('Enter');
+  await expect(painel.locator('.terminal__tela').nth(2)).toContainText('[1] Sem chave');
 });

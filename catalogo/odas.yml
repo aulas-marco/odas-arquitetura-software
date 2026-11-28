@@ -1,10 +1,11 @@
 repositorios:
-  odas-arquitetura-software: {url: "https://github.com/aulas-marco/odas-arquitetura-software", commit: "00419ea"}
+  odas-arquitetura-software: {url: "https://github.com/aulas-marco/odas-arquitetura-software", commit: "669d58e"}
 
 trilhas:
   - {numero: 1, titulo: "Visão geral de estilos arquiteturais (Módulo 1)"}
   - {numero: 2, titulo: "Arquitetura de APIs (Módulo 2)"}
   - {numero: 3, titulo: "Arquitetura de serviços (Módulo 3)"}
+  - {numero: 4, titulo: "Governança de serviços (Módulo 4)"}
 
 odas:
   - id: "01"
@@ -67,3 +68,23 @@ odas:
     objetivo: "Reconhecer, em código executável, os passos, as compensações e a coordenação de uma SAGA orquestrada e a defasagem de uma projeção CQRS."
     situacao: disponivel
     app: oda-06
+  - id: "07"
+    titulo: "Segurança na borda e local da política"
+    trilha: 4
+    repositorio: odas-arquitetura-software
+    fontes: ["modulo-4-governanca/padroes-e-decisoes.md#seguranca-na-borda", "modulo-4-governanca/padroes-e-decisoes.md#limite-por-origem-e-por-consumidor", "modulo-4-governanca/padroes-e-decisoes.md#local-da-politica"]
+    minutos: 25
+    pre_requisitos: []
+    objetivo: "Reconhecer, em código executável, a autenticação e o limite por consumidor aplicados por um gateway na borda e comparar o gateway, o chassi e o sidecar como locais da mesma política."
+    situacao: disponivel
+    app: oda-07
+  - id: "08"
+    titulo: "Kong e Jaeger em execução"
+    trilha: 4
+    repositorio: odas-arquitetura-software
+    fontes: ["modulo-4-governanca/padroes-e-decisoes.md#resiliencia-na-borda", "modulo-4-governanca/padroes-e-decisoes.md#verificacao-de-saude-passiva-como-disjuntor", "modulo-4-governanca/padroes-e-decisoes.md#correlacao-rastreabilidade-e-rastreamento-distribuido"]
+    minutos: 25
+    pre_requisitos: ["07"]
+    objetivo: "Reconhecer, em execução real ou emulada, as políticas declaradas no Kong, a retirada de uma instância pela verificação de saúde passiva e o trace distribuído consultado no Jaeger."
+    situacao: disponivel
+    app: oda-08
