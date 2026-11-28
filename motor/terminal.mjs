@@ -1,4 +1,4 @@
-import { registrarBloco, h, textoRico, marcaOrigem } from './nucleo.mjs';
+import { registrarBloco, h, textoRico, marcaOrigem, avisoCaptura } from './nucleo.mjs';
 import { aplicarEfeito } from './blocos-acao.mjs';
 
 export function normalizarComando(texto) {
@@ -69,6 +69,7 @@ registrarBloco('terminal', (casca, b, ctx) => {
   });
 
   const cenarios = (b.cenarios ?? []).map((c) => h(doc, 'button', { type: 'button', class: 'botao botao--primario', texto: `▶ ${c.rotulo}`, onclick: () => executar(c.comando) }));
+  casca.append(avisoCaptura(doc, b.comandos, b.captura) ?? doc.createTextNode(''));
   casca.append(h(doc, 'div', { class: 'terminal' }, [
     h(doc, 'div', { class: 'terminal__barra' }, [
       h(doc, 'span', { class: 'terminal__pontos', 'aria-hidden': 'true' }, [h(doc, 'i'), h(doc, 'i'), h(doc, 'i')]),

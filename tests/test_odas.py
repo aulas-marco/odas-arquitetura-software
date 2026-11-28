@@ -11,7 +11,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
 from hooks.catalogo import carregar_catalogo, validar_catalogo  # noqa: E402
-from scripts.gerar_odas import ABAS, validar_oda  # noqa: E402
+from scripts.gerar_odas import ABAS, _bloco, validar_oda  # noqa: E402
 
 CATALOGO = carregar_catalogo(RAIZ / "catalogo" / "odas.yml")
 
@@ -72,6 +72,8 @@ class TestCodigo(unittest.TestCase):
                         continue
                     pasta = b["titulo"].split("pasta ")[1]
                     for c in b["comandos"]:
+                        if c.get("origem") == "capturado":
+                            continue
                         script = c["entrada"].split()[-1]
                         with self.subTest(pasta=pasta, script=script):
                             self.assertEqual(self.executar(pasta, script), c["saida"])
@@ -79,6 +81,33 @@ class TestCodigo(unittest.TestCase):
     def test_verificador_de_ambiente(self):
         r = subprocess.run([sys.executable, "-B", "codigo/modulo-0/verificar_ambiente.py"], cwd=RAIZ, capture_output=True, text=True)
         self.assertIn("[OK] Repositório clonado", r.stdout)
+
+
+class TestOrigemCapturado(unittest.TestCase):
+    """A origem capturado exige captura.data (DD/MM/AAAA) e captura.ambiente no bloco."""
+
+    COMANDOS = [{"entrada": "docker compose up -d", "saida": "Started", "origem": "capturado"}]
+    CENARIOS = [{"rotulo": "ok", "requisicao": {"metodo": "GET", "url": "/"}, "resposta": {"status": 200}, "origem": "capturado"}]
+    CAPTURA = {"data": "28/11/2026", "ambiente": "Docker 29.5.2 com Colima, Kong 3.9.1"}
+
+    def terminal(self, **extra):
+        return _bloco({"tipo": "terminal", "titulo": "t", "comandos": self.COMANDOS, **extra}, "x", "t")
+
+    def api(self, **extra):
+        return _bloco({"tipo": "console-api", "cenarios": self.CENARIOS, **extra}, "x", "a")
+
+    def test_aceita_com_captura(self):
+        self.assertEqual(self.terminal(captura=self.CAPTURA), [])
+        self.assertEqual(self.api(captura=self.CAPTURA), [])
+
+    def test_rejeita_sem_captura(self):
+        self.assertTrue(any("captura" in e for e in self.terminal()))
+        self.assertTrue(any("captura" in e for e in self.api()))
+
+    def test_rejeita_captura_incompleta_ou_data_invalida(self):
+        self.assertTrue(self.terminal(captura={"data": "2026-11-28", "ambiente": "Docker"}))
+        self.assertTrue(self.terminal(captura={"data": "28/11/2026"}))
+        self.assertTrue(self.terminal(captura={"data": "28/11/2026", "ambiente": " "}))
 
 
 if __name__ == "__main__":

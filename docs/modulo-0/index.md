@@ -30,7 +30,7 @@ Os comandos deste módulo são digitados num terminal, que é o programa em que 
 
 === "macOS"
 
-    No Terminal, o comando abaixo instala as ferramentas de linha de comando da Apple, que incluem o Git, depois de uma confirmação numa janela do sistema.
+    No Terminal, o comando abaixo instala as ferramentas de linha de comando da Apple, que incluem o Git. A instalação começa depois de uma confirmação numa janela do sistema.
 
     ```bash
     xcode-select --install
@@ -71,13 +71,13 @@ git --version
 
 === "Linux"
 
-    Baixe o pacote `.deb` (Debian e Ubuntu) ou `.rpm` (Fedora) em [code.visualstudio.com](https://code.visualstudio.com/) e instale com o gerenciador de pacotes. Em Debian e Ubuntu:
+    Baixe em [code.visualstudio.com](https://code.visualstudio.com/) o pacote `.deb` para Debian e Ubuntu ou o pacote `.rpm` para Fedora e instale com o gerenciador de pacotes. Em Debian e Ubuntu, o comando é o seguinte.
 
     ```bash
     sudo apt install ./code_*.deb
     ```
 
-A extensão Python, publicada pela Microsoft, destaca a sintaxe dos arquivos `.py` no VS Code. Ela é instalada pelo painel Extensões, aberto com Ctrl+Shift+X (Cmd+Shift+X no macOS), com uma busca por `Python`.
+A extensão Python, publicada pela Microsoft, destaca a sintaxe dos arquivos `.py` no VS Code. Ela é instalada pelo painel Extensões, aberto com Ctrl+Shift+X no Windows e no Linux ou com Cmd+Shift+X no macOS, por meio de uma busca por `Python`.
 
 ## 3. Instalar o Python
 
@@ -110,7 +110,7 @@ A extensão Python, publicada pela Microsoft, destaca a sintaxe dos arquivos `.p
     sudo apt install -y python3
     ```
 
-A versão exibida deve ser 3.11 ou mais recente, e uma versão anterior precisa ser substituída pelo mesmo procedimento de instalação.
+A versão exibida deve ser 3.11 ou mais recente. Uma versão anterior precisa ser substituída pelo mesmo procedimento de instalação.
 
 ## 4. Clonar o repositório
 
@@ -121,13 +121,13 @@ git clone https://github.com/aulas-marco/odas-arquitetura-software
 cd odas-arquitetura-software
 ```
 
-O Git cria a pasta `odas-arquitetura-software`, e o comando `cd` entra nela. O comando abaixo abre essa pasta no VS Code, e o menu Arquivo › Abrir Pasta tem o mesmo efeito.
+O Git cria a pasta `odas-arquitetura-software` e o comando `cd` entra nela. O comando abaixo abre essa pasta no VS Code, efeito que o menu Arquivo › Abrir Pasta também produz.
 
 ```bash
 code .
 ```
 
-No VS Code, o terminal integrado abre pelo menu Terminal › Novo Terminal, já posicionado na pasta do repositório, e os comandos dos Laboratórios são executados nele.
+No VS Code, o terminal integrado abre pelo menu Terminal › Novo Terminal já posicionado na pasta do repositório. Os comandos dos Laboratórios são executados nesse terminal.
 
 ## 5. Conferir o ambiente
 
@@ -157,9 +157,12 @@ Ambiente pronto.
 
 O número da versão do Python pode ser diferente na máquina do aluno. Um item marcado como `FALTA` indica a etapa deste módulo que precisa ser refeita. Um `[AVISO]` sobre o comando `code` permite seguir com os laboratórios, porque o VS Code também abre pelo menu do sistema.
 
+!!! note "Docker é opcional"
+    A ODA 08 usa o Docker, um programa que executa serviços em contêineres isolados. Quem não instalar o Docker vê no terminal simulado da ODA a saída gravada de uma execução real, conforme explica a página [Preparação do Docker](docker.md).
+
 ## 6. Atualizar antes de cada aula
 
-O repositório recebe ODAs novas ao longo da disciplina, e a cópia local precisa ser atualizada no início de cada aula com o comando abaixo, executado dentro da pasta do repositório.
+O repositório recebe ODAs novas ao longo da disciplina. A cópia local precisa ser atualizada no início de cada aula com o comando abaixo, executado dentro da pasta do repositório.
 
 ```bash
 git pull

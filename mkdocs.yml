@@ -51,5 +51,7 @@ markdown_extensions:
 
 nav:
   - Catálogo de ODAs: index.md
-  - Preparação do ambiente (Módulo 0): modulo-0/index.md
+  - Módulo 0:
+      - Preparação do ambiente (Módulo 0): modulo-0/index.md
+      - Preparação do Docker (opcional, para a ODA 08): modulo-0/docker.md
   - Rastreabilidade: rastreabilidade.md

@@ -73,6 +73,7 @@ button { cursor: pointer; }
 .faixa__objetivo { margin: 0; }
 .faixa__objetivo dt { font-weight: 700; margin-top: 8px; }
 .faixa__objetivo dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.faixa--captura { border-color: var(--destaque); background: var(--dica-fundo); margin-bottom: 10px; }
 .faixa--sucesso { border-color: var(--sucesso); background: var(--sucesso-fundo); }
 .faixa__titulo { color: var(--destaque); }
 .faixa--erro .faixa__titulo { color: var(--alerta); }

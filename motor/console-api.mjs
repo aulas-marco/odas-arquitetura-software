@@ -1,4 +1,4 @@
-import { registrarBloco, h, textoRico, marcaOrigem } from './nucleo.mjs';
+import { registrarBloco, h, textoRico, marcaOrigem, avisoCaptura } from './nucleo.mjs';
 
 const MOTIVOS = { 200: 'OK', 201: 'Created', 204: 'No Content', 301: 'Moved Permanently', 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 409: 'Conflict', 422: 'Unprocessable Entity', 429: 'Too Many Requests', 500: 'Internal Server Error' };
 
@@ -42,6 +42,7 @@ registrarBloco('console-api', (casca, b, ctx) => {
       nota.replaceChildren(c.nota ? textoRico(doc, c.nota) : doc.createTextNode(''));
     },
   }));
+  casca.append(avisoCaptura(doc, b.cenarios, b.captura) ?? doc.createTextNode(''));
   casca.append(h(doc, 'div', { class: 'api' }, [
     h(doc, 'div', { class: 'api__cenarios' }, botoes),
     h(doc, 'div', { class: 'api__paineis' }, [

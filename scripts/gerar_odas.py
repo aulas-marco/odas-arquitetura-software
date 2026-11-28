@@ -32,6 +32,8 @@ ESTILOS = {"dica", "erro", "quebra", "sucesso", "objetivo"}
 CAMPOS_OBJETIVO = ("problema", "impacto", "mecanismo", "comprovacao")
 ROTULOS = {"terminal", "arquivo", "saida", "log"}
 ORIGENS = {"executado", "codigo", "exemplo"}
+ORIGENS_EMULAVEIS = ORIGENS | {"capturado"}
+DATA_CAPTURA = re.compile(r"(0[1-9]|[12]\d|3[01])/(0[1-9]|1[0-2])/\d{4}")
 FRASE = re.compile(r"[.!?](\s|$)")
 ONDE = "📂 Onde está o código"
 CURADOS = {
@@ -81,6 +83,22 @@ def _efeito_valido(efeito) -> bool:
 
 def _normalizar(comando: str) -> str:
     return " ".join(str(comando).split())
+
+
+def _captura(bloco: dict, itens: list, rotulo: str) -> list[str]:
+    """Blocos com origem "capturado" exigem captura.data (DD/MM/AAAA) e captura.ambiente."""
+    if not any(isinstance(i, dict) and i.get("origem") == "capturado" for i in itens):
+        return []
+    captura = bloco.get("captura")
+    if not isinstance(captura, dict):
+        return [f"{rotulo}: origem capturado exige o campo captura com data e ambiente."]
+    erros = []
+    if not DATA_CAPTURA.fullmatch(str(captura.get("data", ""))):
+        erros.append(f"{rotulo}: captura.data deve estar no formato DD/MM/AAAA.")
+    ambiente = captura.get("ambiente")
+    if not isinstance(ambiente, str) or not ambiente.strip():
+        erros.append(f"{rotulo}: captura.ambiente deve ser um texto curto.")
+    return erros
 
 
 def _bloco(bloco, commit: str, rotulo: str, flags: set[str] = frozenset()) -> list[str]:
@@ -142,14 +160,16 @@ def _bloco(bloco, commit: str, rotulo: str, flags: set[str] = frozenset()) -> li
         for i, c in enumerate(bloco["comandos"], 1):
             if not c.get("entrada") or not isinstance(c.get("saida"), str):
                 erros.append(f"{rotulo}: comando {i} exige entrada e saida.")
-            if c.get("origem") not in ORIGENS:
+            if c.get("origem") not in ORIGENS_EMULAVEIS:
                 erros.append(f"{rotulo}: comando {i} com origem inválida: {c.get('origem')}.")
+        erros += _captura(bloco, bloco["comandos"], rotulo)
     if tipo == "console-api":
         for i, c in enumerate(bloco["cenarios"], 1):
             if not c.get("rotulo") or "metodo" not in c.get("requisicao", {}) or "status" not in c.get("resposta", {}):
                 erros.append(f"{rotulo}: cenário {i} exige rotulo, requisicao.metodo e resposta.status.")
-            if c.get("origem") not in ORIGENS:
+            if c.get("origem") not in ORIGENS_EMULAVEIS:
                 erros.append(f"{rotulo}: cenário {i} com origem inválida: {c.get('origem')}.")
+        erros += _captura(bloco, bloco["cenarios"], rotulo)
     if tipo == "linha-do-tempo":
         atores = {a.get("id") for a in bloco["atores"]}
         anteriores = set()

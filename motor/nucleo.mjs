@@ -51,6 +51,23 @@ export function marcaOrigem(doc, origem, classe = 'origem') {
   return origem === 'exemplo' ? h(doc, 'span', { class: classe, texto: 'saída ilustrativa' }) : null;
 }
 
+export function temCaptura(itens) {
+  return Array.isArray(itens) && itens.some((i) => i?.origem === 'capturado');
+}
+
+export function textoAvisoCaptura(captura) {
+  return `Saída emulada a partir de uma execução real registrada em ${captura.data} (${captura.ambiente}). Com Docker instalado, rode o comando no seu computador e compare.`;
+}
+
+export function avisoCaptura(doc, itens, captura) {
+  if (!temCaptura(itens) || !captura?.data || !captura?.ambiente) return null;
+  return h(doc, 'div', { class: 'faixa faixa--captura', role: 'note' }, [
+    h(doc, 'strong', { class: 'faixa__titulo', texto: 'ℹ️ Saída emulada' }),
+    doc.createTextNode(' '),
+    h(doc, 'span', { texto: textoAvisoCaptura(captura) }),
+  ]);
+}
+
 export function avisar(doc, texto) {
   let area = doc.querySelector('.avisos');
   if (!area) {
