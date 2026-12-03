@@ -116,10 +116,10 @@ def main():
         print(f"  {nome}: partições {sorted(particoes)}, réplicas por partição {replicas.pop()}")
 
     secao(2, "Roteamento por chave, chave = patient_id")
-    pedidos = [("E-101", "P-01"), ("E-102", "P-02"), ("E-103", "P-01"),
+    exames = [("E-101", "P-01"), ("E-102", "P-02"), ("E-103", "P-01"),
                ("E-104", "P-03"), ("E-105", "P-02"), ("E-106", "P-01")]
     por_paciente = {}
-    for numero, (exame, paciente) in enumerate(pedidos, 1):
+    for numero, (exame, paciente) in enumerate(exames, 1):
         particao, offset = publicar(produtor, TOPICO, paciente, novo_evento(numero, exame, paciente))
         por_paciente.setdefault(paciente, set()).add(particao)
         print(f"  evt-{numero:03d}  {exame}  chave {paciente}  -> partição {particao}, offset {offset}")

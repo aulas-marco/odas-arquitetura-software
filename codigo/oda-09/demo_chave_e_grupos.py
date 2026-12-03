@@ -9,13 +9,13 @@ Dentro do grupo de Faturamento, dois membros dividem as três partições.
 from contrato import novo_evento
 from log_particionado import Topico, dividir_particoes
 
-PEDIDOS = [("E-101", "P-01"), ("E-102", "P-02"), ("E-103", "P-01"),
+EXAMES = [("E-101", "P-01"), ("E-102", "P-02"), ("E-103", "P-01"),
            ("E-104", "P-03"), ("E-105", "P-02"), ("E-106", "P-01")]
 
 if __name__ == "__main__":
     topico = Topico("hospital.resultados.v1", particoes=3)
     print(f"Resultados publica 6 eventos no tópico {topico.nome}, chave = patient_id")
-    for numero, (exame, paciente) in enumerate(PEDIDOS, 1):
+    for numero, (exame, paciente) in enumerate(EXAMES, 1):
         r = topico.publicar(paciente, novo_evento(numero, exame, paciente))
         print(f"  {r.valor['event_id']}  {exame}  chave {paciente}  -> partição {r.particao}, offset {r.offset}")
 
