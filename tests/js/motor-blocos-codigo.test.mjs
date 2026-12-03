@@ -22,11 +22,11 @@ test('prepararLinhas usa o número real quando há início', () => {
 });
 
 test('linkNoGithub aponta para o trecho no commit e mostra Markdown como texto', () => {
-  const url = 'https://github.com/arkhibr/net-minimal-api';
+  const url = 'https://github.com/exemplo/repositorio-de-codigo';
   assert.equal(linkNoGithub(url, { caminho: 'Program.cs', commit: '702145a', inicio: 94, linhas: ['a', 'b'] }),
-    'https://github.com/arkhibr/net-minimal-api/blob/702145a/Program.cs#L94-L95');
+    'https://github.com/exemplo/repositorio-de-codigo/blob/702145a/Program.cs#L94-L95');
   assert.equal(linkNoGithub(url, { caminho: 'docs/README.md', commit: '702145a', linhas: ['a'] }),
-    'https://github.com/arkhibr/net-minimal-api/blob/702145a/docs/README.md?plain=1#L1-L1');
+    'https://github.com/exemplo/repositorio-de-codigo/blob/702145a/docs/README.md?plain=1#L1-L1');
 });
 
 test('temCaminhoSimples recusa caminhos anotados, que não existem no commit', () => {

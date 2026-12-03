@@ -21,8 +21,6 @@ Portal publicado: <https://aulas-marco.github.io/odas-arquitetura-software/>
 | `motor/` | Aplicação em JavaScript, sem dependências, que monta cada ODA a partir dos dados |
 | `scripts/gerar_odas.py` | Valida cada `oda.yml` e gera `site/<oda>/index.html` |
 
-O motor, o gerador e o hook do catálogo foram adaptados do roteiro de autoria de ODAs publicado em <https://arkhibr.github.io/oda-arquitetura-software/>, no commit `30565bf` do repositório `arkhibr/oda-arquitetura-software`. A adaptação reduz as abas de sete para quatro, admite ODAs a partir de 15 minutos e desenha os rótulos dos diagramas Mermaid como texto SVG, o que permite rótulos com mais de uma linha.
-
 ## Trabalhar localmente
 
     python3 -m venv .venv
