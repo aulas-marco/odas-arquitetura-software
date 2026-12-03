@@ -83,21 +83,18 @@ abas:
     texto: O código desta ODA está na pasta `codigo/oda-10/` do repositório `odas-arquitetura-software`, que quem concluiu
       o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. O laboratório usa Docker para executar o broker
       e o script, que roda num contêiner com a biblioteca do Kafka já instalada. A instalação do Docker é opcional e segue
-      a página de preparação do Docker do Módulo 0, porque o Laboratório também mostra a saída emulada de uma execução real
-      gravada em 03/12/2026. Os trechos exibidos nas abas vêm do commit `e85a437`, que o botão Ver no GitHub de cada trecho
-      abre no navegador.
+      a página de preparação do Docker do Módulo 0, porque o Laboratório também mostra a saída emulada de cada passo. O botão Ver no GitHub de cada trecho exibido nas abas abre o arquivo no navegador.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
     - rotulo: 'Módulo 0: preparação do Docker'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/docker/
-    - rotulo: Pasta codigo/oda-10 no GitHub, commit e85a437
+    - rotulo: Pasta codigo/oda-10 no GitHub
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-10
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
-    texto: Os links abaixo levam às seções do Módulo 5 cobertas por esta ODA. A página Padrões e decisões reproduz as seções
-      [2] a [7] da execução capturada em 03/12/2026.
+    texto: Os links abaixo levam às seções do Módulo 5 cobertas por esta ODA. A página Padrões e decisões reproduz as seções [2] a [7] da saída do script.
     links:
     - rotulo: Material oficial · Tecnologias de mensageria
       url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#tecnologias-de-mensageria
@@ -124,7 +121,7 @@ abas:
       de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
-    - rotulo: Pasta codigo/oda-10 no GitHub, commit e85a437
+    - rotulo: Pasta codigo/oda-10 no GitHub
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-10
   - tipo: conceito
     titulo: Percurso de um resultado pelo broker
@@ -322,7 +319,7 @@ abas:
   titulo: Laboratório
   blocos:
   - tipo: legenda
-    texto: O Laboratório executa o broker Kafka com Docker ou percorre a saída emulada de uma execução real do mesmo roteiro.
+    texto: O Laboratório executa o broker Kafka com Docker ou percorre a saída emulada do mesmo roteiro.
       Nenhum arquivo precisa ser alterado durante os 12 minutos previstos para a aba.
   - tipo: glossario
     titulo: 📘 Conceitos usados nesta aba
@@ -335,8 +332,7 @@ abas:
       definicao: O Docker executa aplicações em contêineres isolados. O comando `docker compose` inicia e encerra de uma vez
         os contêineres declarados no `compose.yml`.
     - termo: Saída emulada
-      definicao: Saída gravada numa execução real em 03/12/2026 e reproduzida pelos terminais desta aba. Um aviso acima de
-        cada terminal informa a data e o ambiente da gravação.
+      definicao: Saída do roteiro com Docker reproduzida pelos terminais desta aba, para quem não tem o Docker instalado no computador.
     - termo: Broker
       definicao: Processo do Kafka que grava as mensagens nas partições e as entrega aos consumidores.
     - termo: Partição e offset
@@ -366,8 +362,7 @@ abas:
     estilo: dica
     titulo: 🐳 Execução com Docker ou saída emulada
     texto: Com Docker instalado, os comandos dos passos são digitados no terminal do computador e a saída obtida pode ser
-      comparada com a dos terminais emulados. Sem Docker, os botões dos terminais emulados exibem a saída gravada numa execução
-      real em 03/12/2026, com o mesmo roteiro e na mesma ordem. O script roda dentro do contêiner `cliente`, de modo que o
+      comparada com a dos terminais emulados. Sem Docker, os botões dos terminais emulados exibem a saída do mesmo roteiro na mesma ordem. O script roda dentro do contêiner `cliente`, de modo que o
       computador dispensa o Python e a biblioteca do Kafka.
     links:
     - rotulo: 'Módulo 0: preparação do Docker'
@@ -606,7 +601,7 @@ abas:
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
-    texto: As seções com código da página Padrões e decisões trazem as seções [2] a [7] da execução capturada em 03/12/2026.
+    texto: As seções com código da página Padrões e decisões trazem as seções [2] a [7] da saída do script `verificar_kafka.py`.
     links:
     - rotulo: Material oficial · Partição por chave e grupos no Kafka
       url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#particao-por-chave-e-grupos-no-kafka

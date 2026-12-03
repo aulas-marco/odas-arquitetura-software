@@ -110,21 +110,20 @@ abas:
     texto: O código desta ODA está na pasta `codigo/oda-08/` do repositório `odas-arquitetura-software`, que quem concluiu
       o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. O laboratório usa Docker para executar o Kong,
       as duas instâncias de Elegibilidade e os serviços de rastreamento em contêineres. A instalação do Docker é opcional
-      e segue a página de preparação do Docker do Módulo 0, porque o Laboratório também mostra a saída emulada de uma execução
-      real gravada em 28/11/2026. Os trechos exibidos nas abas vêm do commit `e85a437`, que o botão Ver no GitHub de cada
-      trecho abre no navegador.
+      e segue a página de preparação do Docker do Módulo 0, porque o Laboratório também mostra a saída emulada de cada passo. O botão Ver no GitHub
+      de cada trecho exibido nas abas abre o arquivo no navegador.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
     - rotulo: 'Módulo 0: preparação do Docker'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/docker/
-    - rotulo: Pasta codigo/oda-08 no GitHub, commit e85a437
+    - rotulo: Pasta codigo/oda-08 no GitHub
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-08
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
     texto: Os links abaixo levam às seções do Módulo 4 cobertas por esta ODA. A página Padrões e decisões mostra os mesmos
-      trechos do `kong.yml` com a saída da execução capturada em 28/11/2026. A Oficina de ferramentas declara as políticas
+      trechos do `kong.yml` com a saída correspondente. A Oficina de ferramentas declara as políticas
       no Kong com limite por endereço de origem, enquanto esta ODA conta a cota por consumidor autenticado.
     links:
     - &id001
@@ -160,7 +159,7 @@ abas:
       de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
-    - rotulo: Pasta codigo/oda-08 no GitHub, commit e85a437
+    - rotulo: Pasta codigo/oda-08 no GitHub
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-08
   - tipo: conceito
     titulo: Percurso de uma consulta pela borda
@@ -385,7 +384,7 @@ abas:
   titulo: Laboratório
   blocos:
   - tipo: legenda
-    texto: O Laboratório executa a borda de governança com Docker ou percorre a saída emulada de uma execução real do mesmo
+    texto: O Laboratório executa a borda de governança com Docker ou percorre a saída emulada do mesmo
       roteiro. Nenhum arquivo precisa ser alterado durante os 12 minutos previstos para a aba.
   - tipo: glossario
     titulo: 📘 Conceitos usados nesta aba
@@ -398,8 +397,8 @@ abas:
       definicao: O Docker executa aplicações em contêineres, que são ambientes isolados com a aplicação e tudo de que ela
         depende. O comando `docker compose` inicia e encerra de uma vez os contêineres declarados no `compose.yml`.
     - termo: Saída emulada
-      definicao: Saída gravada numa execução real em 28/11/2026 e reproduzida pelos terminais desta aba. Um aviso acima de
-        cada terminal informa a data e o ambiente em que a gravação foi feita.
+      definicao: Saída do roteiro com Docker reproduzida pelos terminais desta aba, para quem não tem o Docker instalado
+        no computador.
     - termo: Kong
       definicao: '*API gateway* que recebe as chamadas na porta 18000 e aplica as políticas declaradas no arquivo `kong.yml`,
         sem banco de dados de configuração.'
@@ -433,8 +432,8 @@ abas:
     estilo: dica
     titulo: 🐳 Execução com Docker ou saída emulada
     texto: Com Docker instalado, os comandos dos passos são digitados no terminal do computador e a saída obtida pode ser
-      comparada com a dos terminais emulados. Sem Docker, os botões dos terminais emulados exibem a saída gravada numa execução
-      real em 28/11/2026, com o mesmo roteiro e na mesma ordem. O script `verificar_borda.py` usa só a biblioteca padrão do
+      comparada com a dos terminais emulados. Sem Docker, os botões dos terminais emulados exibem a saída do mesmo roteiro
+      na mesma ordem. O script `verificar_borda.py` usa só a biblioteca padrão do
       Python 3, que no macOS e no Linux pode ser chamado pelo comando `python3`.
     links:
     - rotulo: 'Módulo 0: preparação do Docker'
@@ -790,8 +789,8 @@ abas:
     estilo: quebra
     texto: A verificação passiva só retira *targets* e nunca os devolve sem ajuda, porque o `kong.yml` não declara verificação
       ativa. A instância `b` fica fora do balanceamento até o laboratório ser reiniciado com `docker compose down` seguido
-      de `docker compose up -d`. A gravação de 28/11/2026 repetiu esse ciclo e obteve na segunda execução do script uma saída
-      idêntica à primeira.
+      de `docker compose up -d`. Depois desse ciclo, uma segunda execução do script produz saída idêntica à primeira
+      no Kong 3.9.1.
   - tipo: conceito
     titulo: Trace distribuído na seção 7
     texto: A seção [7] envia um `traceparent` gerado pelo script e consulta o Jaeger pelo identificador do *trace*. O *trace*
@@ -892,7 +891,7 @@ abas:
     estilo: dica
     titulo: 📚 No material oficial
     texto: As seções com código da página Padrões e decisões trazem os mesmos trechos do `kong.yml` e as seções [4] a [7]
-      da execução capturada em 28/11/2026. A Oficina de ferramentas descreve as políticas declaradas no Kong do laboratório
+      da saída do script. A Oficina de ferramentas descreve as políticas declaradas no Kong do laboratório
       anterior do Módulo 4.
     links:
     - *id003

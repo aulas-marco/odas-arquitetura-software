@@ -12,7 +12,7 @@ Esta página descreve a instalação do Docker, um programa que executa aplicaç
 
 ## Por que a instalação é opcional
 
-Os terminais simulados das ODAs 08 e 10 contêm a saída gravada de uma execução real. Um aviso acima do terminal informa a data e o ambiente dessa gravação. Um aluno sem Docker percorre o laboratório inteiro com essa saída emulada. Um aluno com Docker executa os comandos de verdade e compara o resultado com o que a ODA mostra. Os dois caminhos cobrem os mesmos objetivos de aprendizagem, embora só o segundo inclua a experiência de operar os serviços.
+Os terminais simulados das ODAs 08 e 10 contêm a saída gravada de uma execução real. Um aluno sem Docker percorre o laboratório inteiro com essa saída emulada. Um aluno com Docker executa os comandos de verdade e compara o resultado com o que a ODA mostra. Os dois caminhos cobrem os mesmos objetivos de aprendizagem, embora só o segundo inclua a experiência de operar os serviços.
 
 A instalação ocupa alguns gigabytes de disco e exige pelo menos 4 GB de memória livre para os contêineres. Computadores com recursos limitados ou com restrições de instalação impostas pela empresa ou pela instituição podem seguir pelo caminho emulado sem prejuízo.
 

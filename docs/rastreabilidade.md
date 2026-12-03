@@ -1,6 +1,6 @@
 # Rastreabilidade
 
-Esta página liga cada etapa das ODAs às seções do [material oficial da disciplina](https://marco-mendes.github.io/arquitetura-software/) e aos arquivos de código que materializam cada conceito. Os links de código apontam para o commit `e85a437` deste repositório, o mesmo citado nas ODAs. As seções do material oficial correspondem ao commit `919ad2b` do repositório `marco-mendes/arquitetura-software` para o Módulo 1, à seção Elegibilidade em quatro estilos de API para o Módulo 2 e às páginas Conceitos, Padrões e decisões e Oficina de ferramentas para o Módulo 3 à revisão publicada em 30/11/2026 para o Módulo 4 e às páginas Conceitos e Padrões e decisões revisadas em 03/12/2026 para o Módulo 5.
+Esta página liga cada etapa das ODAs às seções do [material oficial da disciplina](https://marco-mendes.github.io/arquitetura-software/) e aos arquivos de código que materializam cada conceito.
 
 ## Origem do código
 
@@ -111,7 +111,7 @@ Os programas das pastas `codigo/oda-05` e `codigo/oda-06` foram escritos para as
 
 ## Código das ODAs 07 e 08
 
-Os programas das pastas `codigo/oda-07` e `codigo/oda-08`, no commit `e85a437`, foram escritos para as ODAs. A ODA 07 usa só a biblioteca padrão do Python e reproduz a seção [Segurança na borda](https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#seguranca-na-borda) com um gateway em Python na frente do serviço Elegibilidade. A ODA 08 usa Docker e declara em `compose.yml` o Kong, o Jaeger, o Collector e duas instâncias de Elegibilidade. Ela reproduz a seção [Verificação de saúde passiva como disjuntor](https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#verificacao-de-saude-passiva-como-disjuntor). Quem não tem Docker acompanha a saída emulada dos terminais, que reproduz a execução real registrada em 28/11/2026 com Docker 29.5.2 e Kong 3.9.1.
+Os programas das pastas `codigo/oda-07` e `codigo/oda-08` foram escritos para as ODAs. A ODA 07 usa só a biblioteca padrão do Python e reproduz a seção [Segurança na borda](https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#seguranca-na-borda) com um gateway em Python na frente do serviço Elegibilidade. A ODA 08 usa Docker e declara em `compose.yml` o Kong, o Jaeger, o Collector e duas instâncias de Elegibilidade. Ela reproduz a seção [Verificação de saúde passiva como disjuntor](https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#verificacao-de-saude-passiva-como-disjuntor). Quem não tem Docker acompanha a saída emulada dos terminais da ODA 08.
 
 ## ODA 07 · Segurança na borda e local da política
 
@@ -163,7 +163,7 @@ Os programas das pastas `codigo/oda-07` e `codigo/oda-08`, no commit `e85a437`, 
 
 ## Código das ODAs 09 e 10
 
-Os programas das pastas `codigo/oda-09` e `codigo/oda-10`, no commit `e85a437`, foram escritos para as ODAs. A ODA 09 usa só a biblioteca padrão do Python e começa por um alô mundo em que Resultados publica um único evento e Faturamento o consome. Em seguida reproduz em memória um tópico particionado, um consumidor ingênuo, um consumidor idempotente e uma dead-letter queue. A ODA 10 adapta a trilha Kafka local da disciplina EAD de arquitetura *serverless* e orientada a eventos, pasta `lab-u3-kafka`, ao caso hospitalar do Módulo 5. Ela usa Docker para iniciar um broker Apache Kafka 4.2.2 em modo KRaft e um contêiner cliente com `confluent-kafka` 2.16.0. Quem não tem Docker acompanha a saída emulada dos terminais, que reproduz a execução real registrada em 03/12/2026 com Docker 29.5.3.
+Os programas das pastas `codigo/oda-09` e `codigo/oda-10` foram escritos para as ODAs. A ODA 09 usa só a biblioteca padrão do Python e começa por um alô mundo em que Resultados publica um único evento e Faturamento o consome. Em seguida reproduz em memória um tópico particionado, um consumidor ingênuo, um consumidor idempotente e uma dead-letter queue. A ODA 10 usa Docker para iniciar um broker Apache Kafka 4.2.2 em modo KRaft e um contêiner cliente com `confluent-kafka` 2.16.0. Quem não tem Docker acompanha a saída emulada dos terminais da ODA 10.
 
 ## ODA 09 · Entrega repetida e consumidor idempotente
 

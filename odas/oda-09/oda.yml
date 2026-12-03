@@ -94,18 +94,17 @@ abas:
     titulo: 🧭 Como ter o código na sua máquina
     texto: O código desta ODA está na pasta `codigo/oda-09/` do repositório `odas-arquitetura-software`, que quem concluiu
       o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. Os programas usam só a biblioteca padrão do
-      Python 3 e dispensam Docker e instalação de pacotes. Os trechos exibidos nas abas vêm do commit `e85a437`, que o botão
-      Ver no GitHub de cada trecho abre no navegador.
+      Python 3 e dispensam Docker e instalação de pacotes. O botão Ver no GitHub de cada trecho exibido nas abas abre o arquivo no navegador.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
-    - rotulo: Pasta codigo/oda-09 no GitHub, commit e85a437
+    - rotulo: Pasta codigo/oda-09 no GitHub
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-09
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
     texto: Os links abaixo levam às seções do Módulo 5 cobertas por esta ODA. A página Padrões e decisões mostra os mesmos
-      trechos de código com a saída das execuções de 03/12/2026.
+      trechos de código com a saída de cada programa.
     links:
     - rotulo: Material oficial · Partição, grupo de consumidores e atraso
       url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
@@ -132,7 +131,7 @@ abas:
       de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
-    - rotulo: Pasta codigo/oda-09 no GitHub, commit e85a437
+    - rotulo: Pasta codigo/oda-09 no GitHub
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-09
   - tipo: conceito
     titulo: Evento e contrato

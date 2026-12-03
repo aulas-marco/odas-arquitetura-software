@@ -55,11 +55,11 @@ abas:
     titulo: 🧭 Como ter o código na sua máquina
     texto: O código desta ODA está na pasta `codigo/` do repositório `odas-arquitetura-software`. Quem concluiu o Módulo 0
       já tem o repositório clonado e precisa apenas executar `git pull` dentro da pasta dele. Os caminhos de arquivo citados
-      nas abas partem da raiz do repositório, e os trechos exibidos correspondem ao commit `e85a437`.
+      nas abas partem da raiz do repositório `odas-arquitetura-software`.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
-    - rotulo: Repositório no GitHub, commit e85a437
+    - rotulo: Repositório no GitHub
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437
   - tipo: faixa
     estilo: dica
@@ -90,7 +90,7 @@ abas:
       e o botão Ver no GitHub de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P (Cmd+P no macOS)
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
-    - rotulo: Repositório no GitHub, commit e85a437
+    - rotulo: Repositório no GitHub
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437
   - tipo: conceito
     titulo: Estilo arquitetural

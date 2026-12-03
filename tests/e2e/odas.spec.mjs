@@ -89,7 +89,7 @@ test('oda-07: o terminal simulado reproduz a recusa 401 por credencial ausente',
 test('oda-08: o terminal emulado mostra o aviso de saída emulada e a verificação da borda', async ({ page }) => {
   await page.goto('/oda-08/#laboratorio');
   const painel = page.locator('#painel-laboratorio');
-  await expect(painel.locator('.faixa--captura').first()).toContainText('Saída emulada a partir de uma execução real registrada em 28/11/2026');
+  await expect(painel.locator('.faixa--captura').first()).toContainText('Saída emulada. Com Docker instalado');
   const campo = painel.getByLabel('Digite um comando').nth(2);
   await campo.fill('python verificar_borda.py');
   await campo.press('Enter');
@@ -117,7 +117,7 @@ test('oda-09: o alô mundo publica um evento e Faturamento confirma a leitura', 
 test('oda-10: o terminal emulado mostra o aviso de saída emulada e a reentrega no Kafka', async ({ page }) => {
   await page.goto('/oda-10/#laboratorio');
   const painel = page.locator('#painel-laboratorio');
-  await expect(painel.locator('.faixa--captura').first()).toContainText('Saída emulada a partir de uma execução real registrada em 03/12/2026');
+  await expect(painel.locator('.faixa--captura').first()).toContainText('Saída emulada. Com Docker instalado');
   const campo = painel.getByLabel('Digite um comando').nth(2);
   await campo.fill('docker compose run --rm cliente');
   await campo.press('Enter');

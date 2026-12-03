@@ -122,18 +122,17 @@ abas:
     titulo: 🧭 Como ter o código na sua máquina
     texto: O código desta ODA está na pasta `codigo/oda-07/` do repositório `odas-arquitetura-software`, que quem concluiu
       o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. Os programas desta ODA usam só a biblioteca
-      padrão do Python 3.11 ou mais recente e dispensam a instalação de bibliotecas. Os trechos exibidos nas abas vêm do commit
-      `e85a437`, que o botão Ver no GitHub de cada trecho abre no navegador.
+      padrão do Python 3.11 ou mais recente e dispensam a instalação de bibliotecas. O botão Ver no GitHub de cada trecho exibido nas abas abre o arquivo no navegador.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
-    - rotulo: Repositório no GitHub, pasta codigo/oda-07 no commit e85a437
+    - rotulo: Repositório no GitHub, pasta codigo/oda-07
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-07
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
     texto: Os links abaixo levam às seções do Módulo 4 cobertas por esta ODA. A página Padrões e decisões mostra os programas
-      da pasta `codigo/oda-07` com a saída de uma execução local em Python 3.13.
+      da pasta `codigo/oda-07` com a saída de cada um.
     links:
     - rotulo: Material oficial · Gateway como borda técnica
       url: https://marco-mendes.github.io/arquitetura-software/modulo-4-governanca/padroes-e-decisoes/#gateway-como-borda-tecnica
@@ -160,7 +159,7 @@ abas:
       de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
-    - rotulo: Repositório no GitHub, pasta codigo/oda-07 no commit e85a437
+    - rotulo: Repositório no GitHub, pasta codigo/oda-07
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-07
   - tipo: conceito
     titulo: Gateway na borda

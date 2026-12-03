@@ -12,7 +12,7 @@ test('temCaptura detecta a origem capturado', () => {
 
 test('texto do aviso cita data e ambiente', () => {
   assert.equal(textoAvisoCaptura(captura),
-    'Saída emulada a partir de uma execução real registrada em 28/11/2026 (Docker 29.5.2 com Colima, Kong 3.9.1). Com Docker instalado, rode o comando no seu computador e compare.');
+    'Saída emulada. Com Docker instalado, rode o comando no seu computador e compare.');
 });
 
 test('aviso só existe com origem capturado e captura completa', () => {
@@ -22,5 +22,5 @@ test('aviso só existe com origem capturado e captura completa', () => {
   const el = avisoCaptura(doc, [{ origem: 'capturado' }], captura);
   assert.equal(el.attrs.role, 'note');
   assert.match(el.attrs.class, /faixa--captura/);
-  assert.match(el.children[2].texto, /Saída emulada a partir de uma execução real/);
+  assert.match(el.children[2].texto, /Saída emulada\. Com Docker instalado/);
 });

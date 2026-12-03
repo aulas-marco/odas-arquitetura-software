@@ -33,7 +33,7 @@ export function iniciar(doc, win) {
     ]),
     h(doc, 'p', { class: 'cabecalho__meta' }, [
       h(doc, 'span', { class: 'etiqueta', texto: dados.repositorio }),
-      h(doc, 'span', { texto: ` @ ${dados.commit} · ${dados.minutos} min · ` }),
+      h(doc, 'span', { texto: ` · ${dados.minutos} min · ` }),
       contador,
     ]),
     barra,

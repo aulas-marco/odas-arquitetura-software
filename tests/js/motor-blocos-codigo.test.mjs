@@ -13,7 +13,7 @@ test('prepararLinhas numera, destaca e associa anotações', () => {
 
 test('rotuloEditor por tipo', () => {
   assert.equal(rotuloEditor({ rotulo: 'terminal' }), 'terminal');
-  assert.equal(rotuloEditor({ rotulo: 'arquivo', caminho: 'Program.cs', commit: '702145a' }), 'arquivo · Program.cs @ 702145a');
+  assert.equal(rotuloEditor({ rotulo: 'arquivo', caminho: 'Program.cs', commit: '702145a' }), 'arquivo · Program.cs');
 });
 
 test('prepararLinhas usa o número real quando há início', () => {

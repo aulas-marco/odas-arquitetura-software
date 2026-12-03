@@ -56,7 +56,7 @@ export function temCaptura(itens) {
 }
 
 export function textoAvisoCaptura(captura) {
-  return `Saída emulada a partir de uma execução real registrada em ${captura.data} (${captura.ambiente}). Com Docker instalado, rode o comando no seu computador e compare.`;
+  return 'Saída emulada. Com Docker instalado, rode o comando no seu computador e compare.';
 }
 
 export function avisoCaptura(doc, itens, captura) {

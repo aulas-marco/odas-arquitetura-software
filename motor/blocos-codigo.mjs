@@ -14,7 +14,7 @@ export function prepararLinhas(linhas, destaque = [], anotacoes = [], inicio = 1
 }
 
 export function rotuloEditor(b) {
-  return b.rotulo === 'arquivo' ? `arquivo · ${b.caminho} @ ${b.commit}` : b.rotulo;
+  return b.rotulo === 'arquivo' ? `arquivo · ${b.caminho}` : b.rotulo;
 }
 
 export function temCaminhoSimples(b) {
