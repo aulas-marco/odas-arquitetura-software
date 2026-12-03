@@ -64,12 +64,12 @@ abas:
     texto: O código desta ODA está na pasta `codigo/oda-05/` do repositório `odas-arquitetura-software`, que quem concluiu
       o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. Os programas desta ODA usam só a biblioteca
       padrão do Python 3.11 ou mais recente e dispensam a instalação de bibliotecas. Os trechos exibidos nas abas vêm do commit
-      `8e8890b`, que o botão Ver no GitHub de cada trecho abre no navegador.
+      `e85a437`, que o botão Ver no GitHub de cada trecho abre no navegador.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
-    - rotulo: Repositório no GitHub, commit 8e8890b
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b
+    - rotulo: Repositório no GitHub, commit e85a437
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
@@ -104,8 +104,8 @@ abas:
       de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
-    - rotulo: Repositório no GitHub, commit 8e8890b
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b
+    - rotulo: Repositório no GitHub, commit e85a437
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437
   - tipo: conceito
     titulo: Banco por serviço e fronteira
     texto: Elegibilidade guarda os beneficiários num dicionário que só o módulo dela lê. Exames não importa esse dicionário
@@ -114,7 +114,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-05/elegibilidade.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: O arquivo `elegibilidade.py` declara o banco do serviço como dicionário privado. Nenhum outro arquivo da pasta
       lê `_BANCO`.
     inicio: 13
@@ -134,7 +134,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-05/exames.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: O arquivo `exames.py` faz a chamada HTTP com o prazo declarado no construtor. Erro de rede, prazo esgotado e
       resposta `5xx` geram a mesma exceção, `ConnectionError`.
     inicio: 24
@@ -165,7 +165,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-05/exames.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: Ainda em `exames.py`, a operação `solicitar_exame` traduz a falha técnica num resultado que a recepção consegue
       interpretar.
     inicio: 39
@@ -185,7 +185,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-05/resiliencia.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: O arquivo `resiliencia.py` define a política de nova tentativa. Ela recebe a chamada como função e não conhece
       o domínio hospitalar.
     inicio: 8
@@ -213,7 +213,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-05/exames.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: Em `exames.py`, a chave de idempotência identifica o pedido repetido e devolve a solicitação já registrada.
     inicio: 36
     linhas:
@@ -231,7 +231,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-05/resiliencia.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: Ainda em `resiliencia.py`, a classe `Disjuntor` decide se a chamada usa a rede e muda de estado conforme o resultado.
     inicio: 34
     linhas:

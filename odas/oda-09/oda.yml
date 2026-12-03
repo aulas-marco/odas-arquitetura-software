@@ -31,6 +31,12 @@ abas:
       referencia:
         rotulo: Material oficial · Esquema, compatibilidade e evolução
         url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#esquema-compatibilidade-e-evolucao
+    - termo: Produtor e consumidor
+      definicao: O produtor publica o evento e encerra o próprio trabalho. O consumidor recebe o evento e decide a própria
+        reação. Nesta ODA Resultados é o produtor e Faturamento é o consumidor.
+      referencia:
+        rotulo: Material oficial · Produtor, consumidor e intermediário
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#produtor-consumidor-e-intermediario
     - termo: Tópico e partição
       definicao: Um tópico do Kafka é o canal onde os eventos ficam gravados, dividido em partições. Cada partição é uma sequência
         de registros que só cresce e que a leitura não apaga.
@@ -77,6 +83,7 @@ abas:
   - tipo: checklist
     titulo: Ao concluir, você poderá
     itens:
+    - Acompanhar um único evento desde a publicação por Resultados até a leitura confirmada por Faturamento.
     - Explicar por que a chave `patient_id` mantém os resultados de um paciente na mesma partição e na ordem de publicação.
     - Distinguir dois grupos que leem o tópico inteiro de dois membros que dividem as partições de um mesmo grupo.
     - Descrever como o commit depois do processamento leva à entrega repetida do exame E-102.
@@ -87,13 +94,13 @@ abas:
     titulo: 🧭 Como ter o código na sua máquina
     texto: O código desta ODA está na pasta `codigo/oda-09/` do repositório `odas-arquitetura-software`, que quem concluiu
       o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. Os programas usam só a biblioteca padrão do
-      Python 3 e dispensam Docker e instalação de pacotes. Os trechos exibidos nas abas vêm do commit `8e8890b`, que o botão
+      Python 3 e dispensam Docker e instalação de pacotes. Os trechos exibidos nas abas vêm do commit `e85a437`, que o botão
       Ver no GitHub de cada trecho abre no navegador.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
-    - rotulo: Pasta codigo/oda-09 no GitHub, commit 8e8890b
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b/codigo/oda-09
+    - rotulo: Pasta codigo/oda-09 no GitHub, commit e85a437
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-09
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
@@ -125,8 +132,8 @@ abas:
       de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
-    - rotulo: Pasta codigo/oda-09 no GitHub, commit 8e8890b
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b/codigo/oda-09
+    - rotulo: Pasta codigo/oda-09 no GitHub, commit e85a437
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-09
   - tipo: conceito
     titulo: Evento e contrato
     texto: Um evento descreve um fato de domínio no passado, como a disponibilização do resultado de um exame. O contrato
@@ -137,7 +144,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/contrato.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: O arquivo `contrato.py` define os cinco campos do evento e a função `validar`, que recusa o evento com campo
       ausente ou desconhecido.
     inicio: 9
@@ -164,6 +171,49 @@ abas:
     - linha: 22
       texto: Um campo novo faz o evento ser recusado.
   - tipo: conceito
+    titulo: Alô mundo com um evento
+    texto: O exemplo mais simples do Kafka tem um produtor, um tópico e um consumidor. Resultados publica um único evento
+      no tópico `hospital.resultados.v1`, que o grava no fim da sequência de registros com o offset 0. Faturamento lê o evento,
+      registra a cobrança do exame e confirma a leitura com o commit. O evento continua gravado no tópico depois da leitura,
+      porque no Kafka ler um registro não o apaga.
+  - tipo: diagrama
+    id: D-01
+    tipo_diagrama: Fluxo
+    titulo: Um evento do produtor ao consumidor
+    mermaid: "flowchart LR\n    R[\"Resultados<br/>produtor\"] --> T[\"tópico<br/>hospital.resultados.v1<br/>E-101 no offset\
+      \ 0\"]\n    T --> F[\"Faturamento<br/>consumidor\"]\n    F --> C[\"commit<br/>do offset 0\"]"
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-09/alo_mundo.py
+    commit: e85a437
+    contexto: O arquivo `alo_mundo.py` usa um tópico de uma partição. O trecho publica o evento do exame E-101 e o consome
+      em Faturamento com o commit.
+    inicio: 14
+    linhas:
+    - '    print("1. Resultados publica um evento")'
+    - '    evento = novo_evento(1, "E-101", "P-01")'
+    - '    registro = topico.publicar(evento["patient_id"], evento)'
+    - '    for campo, valor in evento.items():'
+    - '        print(f"   {campo:<17} {valor}")'
+    - '    print(f"   gravado no tópico {topico.nome}, offset {registro.offset}")'
+    - '    print(f"   eventos que Faturamento ainda não leu: {topico.atraso(''faturamento'')}")'
+    - ''
+    - '    print("\n2. Faturamento lê o evento")'
+    - '    for r in topico.ler("faturamento", 0):'
+    - '        validar(r.valor)'
+    - '        print(f"   recebeu o exame {r.valor[''exam_id'']} do paciente {r.valor[''patient_id'']} no offset {r.offset}")'
+    - '        print(f"   registra a cobrança do exame {r.valor[''exam_id'']}")'
+    - '        topico.confirmar("faturamento", r)'
+    - '        print(f"   confirma a leitura do offset {r.offset} (commit)")'
+    - '    print(f"   eventos que Faturamento ainda não leu: {topico.atraso(''faturamento'')}")'
+    anotacoes:
+    - linha: 16
+      texto: Resultados publica o evento com a chave patient_id.
+    - linha: 23
+      texto: Faturamento lê os registros ainda não confirmados pelo grupo.
+    - linha: 27
+      texto: O commit informa que o registro foi processado.
+  - tipo: conceito
     titulo: Tópico, partição e offset
     texto: No Kafka, cada tópico é dividido em partições. Cada partição é uma sequência própria de registros numerados a partir
       de zero. O número do registro dentro da partição é o offset. O produtor escolhe a partição pela chave da mensagem, de
@@ -172,7 +222,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/log_particionado.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: O arquivo `log_particionado.py` reproduz um tópico com as partições guardadas em listas. O trecho escolhe a
       partição pela chave e grava o registro no fim da partição.
     inicio: 33
@@ -193,7 +243,7 @@ abas:
     - linha: 39
       texto: Gravar só acrescenta no fim. Nada é alterado nem apagado.
   - tipo: diagrama
-    id: D-01
+    id: D-02
     tipo_diagrama: Fluxo
     titulo: Um tópico de três partições lido por dois grupos
     mermaid: "flowchart LR\n    R[\"Resultados<br/>chave patient_id\"] --> P0[\"partição 0<br/>P-01\"]\n    R --> P1[\"partição\
@@ -208,7 +258,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/log_particionado.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: Ainda em `log_particionado.py`, o método `ler` devolve os registros a partir do último offset confirmado pelo
       grupo. O método `confirmar` faz o commit do registro processado.
     inicio: 42
@@ -235,7 +285,7 @@ abas:
       a mensagem de novo. A repetição decorre da decisão de não perder trabalho diante de falhas ambíguas. Por isso Faturamento
       trata a repetição no próprio banco, com a tabela `processed_events`.
   - tipo: diagrama
-    id: D-02
+    id: D-03
     tipo_diagrama: Sequência
     titulo: Queda entre o efeito e o commit
     mermaid: "flowchart TB\n    A[\"lê E-102 no offset 1\"] --> B[\"registra a cobrança de E-102\"]\n    B --> C[\"processo\
@@ -250,7 +300,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/faturamento.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: O arquivo `faturamento.py` tem dois consumidores de Faturamento. O idempotente grava o `event_id` em `processed_events`
       e a cobrança em `billing_effects` dentro de uma única transação SQLite.
     inicio: 33
@@ -301,7 +351,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/demo_dlq.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: O arquivo `demo_dlq.py` compara a nova tentativa sem limite com o desvio para a DLQ. O trecho trata o evento
       recusado pelo contrato nos dois modos.
     inicio: 35
@@ -332,7 +382,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/log_particionado.py
-    commit: 8e8890b
+    commit: e85a437
     contexto: Em `log_particionado.py`, o método `atraso` soma os registros de cada partição gravados depois do último offset
       confirmado pelo grupo.
     inicio: 51
@@ -366,7 +416,7 @@ abas:
   titulo: Laboratório
   blocos:
   - tipo: legenda
-    texto: O Laboratório executa três programas que usam só a biblioteca padrão do Python. Nenhum arquivo precisa ser alterado
+    texto: O Laboratório executa quatro programas que usam só a biblioteca padrão do Python. Nenhum arquivo precisa ser alterado
       durante os 12 minutos previstos para a aba.
   - tipo: glossario
     titulo: 📘 Conceitos usados nesta aba
@@ -375,6 +425,9 @@ abas:
     - termo: Terminal
       definicao: Programa em que se digitam comandos de texto, chamado PowerShell no Windows e Terminal no macOS e no Linux.
         O VS Code abre um terminal integrado pelo menu Terminal › Novo Terminal.
+    - termo: Produtor e consumidor
+      definicao: O produtor publica o evento no tópico e o consumidor o lê. Nesta aba Resultados é o produtor e Faturamento
+        é o consumidor.
     - termo: Tópico, partição e offset
       definicao: O tópico guarda os eventos em partições, nas quais o offset é o número de cada registro contado a partir
         de zero.
@@ -397,8 +450,9 @@ abas:
       O processo de Faturamento pode cair entre o registro da cobrança e a confirmação do offset do evento.
     impacto: Sem idempotência, a entrega repetida de um evento gera uma segunda cobrança do mesmo exame para o plano de saúde.
       Sem DLQ, um único evento fora do contrato impede a cobrança de todos os exames gravados depois dele na mesma partição.
-    mecanismo: Três programas reproduzem o tópico em memória. O primeiro mostra a partição escolhida pela chave e a leitura
-      por grupos, o segundo provoca a queda antes do commit e o terceiro envia o evento inválido à DLQ.
+    mecanismo: Quatro programas reproduzem o tópico em memória. O primeiro publica e consome um único evento. O segundo mostra
+      a partição escolhida pela chave e a leitura por grupos. O terceiro provoca a queda antes do commit e o quarto envia
+      o evento inválido à DLQ.
     comprovacao: Os três resultados do paciente P-01 ficam na partição 0 em offsets crescentes. O consumidor ingênuo termina
       com duas cobranças de E-102 enquanto o idempotente termina com uma só. Com a DLQ, o atraso do grupo volta a zero depois
       da cobrança de E-203 e E-204.
@@ -412,6 +466,36 @@ abas:
         linhas:
         - git pull
         - cd codigo/oda-09
+  - tipo: passos
+    itens:
+    - titulo: Publicar e consumir um único evento
+      texto: O programa é o alô mundo do Kafka no caso hospitalar. Resultados publica o evento do exame E-101 num tópico de
+        uma partição, e Faturamento lê o evento, registra a cobrança e confirma a leitura.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python alo_mundo.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-09
+    comandos:
+    - entrada: python alo_mundo.py
+      saida: "1. Resultados publica um evento\n   event_id          evt-001\n   occurred_at       2026-12-07T19:01:00-03:00\n\
+        \   exam_id           E-101\n   patient_id        P-01\n   result_reference  /resultados/E-101\n   gravado no tópico\
+        \ hospital.resultados.v1, offset 0\n   eventos que Faturamento ainda não leu: 1\n\n2. Faturamento lê o evento\n  \
+        \ recebeu o exame E-101 do paciente P-01 no offset 0\n   registra a cobrança do exame E-101\n   confirma a leitura\
+        \ do offset 0 (commit)\n   eventos que Faturamento ainda não leu: 0\n\n3. O evento continua no tópico\n   registros\
+        \ gravados no tópico: 1\n   eventos novos para Faturamento numa segunda leitura: 0"
+      origem: executado
+      dica: Publica um evento e o consome em Faturamento.
+    cenarios:
+    - rotulo: Executar alo_mundo.py
+      comando: python alo_mundo.py
+  - tipo: conceito
+    titulo: Um evento do produtor ao consumidor
+    texto: O evento do exame E-101 foi gravado no offset 0 com os cinco campos do contrato. Antes da leitura, Faturamento
+      tinha um evento pendente. Depois do commit do offset 0, o número de eventos pendentes caiu para zero enquanto o tópico
+      continuou com um registro gravado. Uma segunda leitura do mesmo grupo não recebeu nada, porque o grupo já tinha confirmado
+      o offset 0.
   - tipo: passos
     itens:
     - titulo: Publicar seis eventos e ler por grupos
@@ -530,6 +614,7 @@ abas:
   - tipo: checklist
     titulo: Checklist final
     itens:
+    - O evento E-101 foi lido por Faturamento no offset 0 e continuou gravado no tópico depois do commit.
     - Os resultados E-101, E-103 e E-106 de P-01 ficaram na partição 0 nos offsets 0, 1 e 2.
     - Os grupos `faturamento` e `notificacao` leram os seis eventos cada um.
     - Os dois membros do grupo `faturamento` dividiram as três partições sem sobreposição.

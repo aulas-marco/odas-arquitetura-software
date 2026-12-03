@@ -48,7 +48,7 @@ test('oda-03: o terminal simulado reproduz o NOT_FOUND do gRPC', async ({ page }
   await expect(painel.locator('.terminal__tela').nth(1)).toContainText('NOT_FOUND');
 });
 
-const DIAGRAMAS_CONCEITOS = { 'oda-03': 1, 'oda-04': 1, 'oda-05': 1, 'oda-06': 1, 'oda-07': 1, 'oda-08': 2, 'oda-09': 2, 'oda-10': 1 };
+const DIAGRAMAS_CONCEITOS = { 'oda-03': 1, 'oda-04': 1, 'oda-05': 1, 'oda-06': 1, 'oda-07': 1, 'oda-08': 2, 'oda-09': 3, 'oda-10': 1 };
 
 for (const [oda, quantidade] of Object.entries(DIAGRAMAS_CONCEITOS)) {
   test(`${oda}: os diagramas da aba Conceitos viram SVG`, async ({ page }) => {
@@ -99,10 +99,19 @@ test('oda-08: o terminal emulado mostra o aviso de saída emulada e a verificaç
 test('oda-09: o terminal simulado reproduz a cobrança única do consumidor idempotente', async ({ page }) => {
   await page.goto('/oda-09/#laboratorio');
   const painel = page.locator('#painel-laboratorio');
-  const campo = painel.getByLabel('Digite um comando').nth(1);
+  const campo = painel.getByLabel('Digite um comando').nth(2);
   await campo.fill('python demo_reentrega.py');
   await campo.press('Enter');
-  await expect(painel.locator('.terminal__tela').nth(1)).toContainText('duplicata reconhecida, nenhuma cobrança nova');
+  await expect(painel.locator('.terminal__tela').nth(2)).toContainText('duplicata reconhecida, nenhuma cobrança nova');
+});
+
+test('oda-09: o alô mundo publica um evento e Faturamento confirma a leitura', async ({ page }) => {
+  await page.goto('/oda-09/#laboratorio');
+  const painel = page.locator('#painel-laboratorio');
+  const campo = painel.getByLabel('Digite um comando').nth(0);
+  await campo.fill('python alo_mundo.py');
+  await campo.press('Enter');
+  await expect(painel.locator('.terminal__tela').nth(0)).toContainText('confirma a leitura do offset 0 (commit)');
 });
 
 test('oda-10: o terminal emulado mostra o aviso de saída emulada e a reentrega no Kafka', async ({ page }) => {
