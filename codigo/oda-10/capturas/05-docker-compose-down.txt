@@ -1,0 +1,6 @@
+ Container oda-10-kafka-1 Stopping 
+ Container oda-10-kafka-1 Stopped 
+ Container oda-10-kafka-1 Removing 
+ Container oda-10-kafka-1 Removed 
+ Network oda-10_eventos-net Removing 
+ Network oda-10_eventos-net Removed 

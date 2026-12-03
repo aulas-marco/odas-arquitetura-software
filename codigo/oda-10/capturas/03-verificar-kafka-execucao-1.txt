@@ -1,0 +1,60 @@
+ Container oda-10-kafka-1 Running 
+ Container oda-10-kafka-1 Waiting 
+ Container oda-10-kafka-1 Healthy 
+ Container oda-10-cliente-run-d1f7a50fa41c Creating 
+ Container oda-10-cliente-run-d1f7a50fa41c Created 
+
+[1] Tópicos criados no broker
+  hospital.resultados.v1: partições [0, 1, 2], réplicas por partição 1
+  hospital.resultados.reentrega.v1: partições [0], réplicas por partição 1
+  hospital.resultados.v1.dlq: partições [0], réplicas por partição 1
+
+[2] Roteamento por chave, chave = patient_id
+  evt-001  E-101  chave P-01  -> partição 0, offset 0
+  evt-002  E-102  chave P-02  -> partição 2, offset 0
+  evt-003  E-103  chave P-01  -> partição 0, offset 1
+  evt-004  E-104  chave P-03  -> partição 1, offset 0
+  evt-005  E-105  chave P-02  -> partição 2, offset 1
+  evt-006  E-106  chave P-01  -> partição 0, offset 2
+  P-01: partições usadas [0]
+  P-02: partições usadas [2]
+  P-03: partições usadas [1]
+
+[3] Dois grupos diferentes leem o tópico inteiro
+  grupo faturamento  leu 6 eventos, offset confirmado por partição: 0 -> 3, 1 -> 1, 2 -> 2
+  grupo notificacao  leu 6 eventos, offset confirmado por partição: 0 -> 3, 1 -> 1, 2 -> 2
+
+[4] Rebalanceamento no grupo faturamento-escala, de 1 para 3 membros
+  entra m1: m1 [0, 1, 2]
+  entra m2: m1 [0, 1], m2 [2]
+  entra m3: m1 [1], m2 [2], m3 [0]
+
+[5] Falha antes do commit e reentrega
+  FaturamentoIngenuo, grupo faturamento-ingenuo
+    offset 0  E-301  cobrança registrada
+    offset 1  E-302  cobrança registrada
+    ✗ o consumidor encerra depois da cobrança e antes do commit
+    novo consumidor no mesmo grupo
+    offset 1  E-302  cobrança registrada
+    offset 2  E-303  cobrança registrada
+    cobranças de E-302 no banco: 2
+  FaturamentoIdempotente, grupo faturamento-idempotente
+    offset 0  E-301  cobrança registrada
+    offset 1  E-302  cobrança registrada
+    ✗ o consumidor encerra depois da cobrança e antes do commit
+    novo consumidor no mesmo grupo
+    offset 1  E-302  duplicata reconhecida, nenhuma cobrança nova
+    offset 2  E-303  cobrança registrada
+    cobranças de E-302 no banco: 1
+
+[6] Atraso do grupo faturamento depois de três publicações novas
+  partição 0: fim do log 4, confirmado 3, atraso 1
+  partição 1: fim do log 2, confirmado 1, atraso 1
+  partição 2: fim do log 3, confirmado 2, atraso 1
+  atraso total do grupo: 3
+
+[7] Evento fora do contrato enviado à dead-letter queue
+  partição 0, offset 3  E-109  enviado à DLQ: campo desconhecido: result_status
+  partição 1, offset 1  E-108  cobrança registrada
+  partição 2, offset 2  E-107  cobrança registrada
+  na DLQ: evt-009, origem hospital.resultados.v1/0/3, motivo "campo desconhecido: result_status"

@@ -1,0 +1,9 @@
+ Container oda-10-kafka-1 Running 
+ Container oda-10-kafka-1 Waiting 
+ Container oda-10-kafka-1 Healthy 
+ Container oda-10-cliente-run-3976c7322be1 Creating 
+ Container oda-10-cliente-run-3976c7322be1 Created 
+
+[1] Tópicos criados no broker
+o tópico hospital.resultados.v1 já existe (TOPIC_ALREADY_EXISTS). Execute docker compose down e docker compose up -d antes de repetir.
+

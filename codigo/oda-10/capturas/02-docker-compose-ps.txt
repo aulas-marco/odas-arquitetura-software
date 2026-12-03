@@ -1,0 +1,2 @@
+NAME             IMAGE                COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+oda-10-kafka-1   apache/kafka:4.2.2   "/__cacert_entrypoin…"   kafka     6 seconds ago   Up 6 seconds (healthy)   9092/tcp
