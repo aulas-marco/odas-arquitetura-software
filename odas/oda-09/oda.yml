@@ -1,0 +1,694 @@
+id: 09
+titulo: Entrega repetida e consumidor idempotente
+abas:
+- id: objetivo
+  titulo: Objetivo
+  blocos:
+  - tipo: legenda
+    texto: Esta ODA reproduz em Python um tópico particionado do Kafka e os consumidores de Faturamento da plataforma hospitalar,
+      sem instalar nenhuma biblioteca. A atividade dura 25 minutos, com 2 minutos nesta aba e 8 na aba Conceitos, 12 no Laboratório
+      e 3 na Verificação.
+  - tipo: glossario
+    texto: Os termos abaixo aparecem nas abas desta ODA na ordem em que surgem. Cada aba repete a explicação do termo no primeiro
+      uso, porque o aluno pode abrir qualquer aba diretamente.
+    itens:
+    - termo: Resultados, Faturamento e Notificação
+      definicao: Serviços da plataforma da rede hospitalar fictícia usada no curso, em que Resultados publica que o resultado
+        de um exame ficou disponível. Faturamento registra a cobrança administrativa do exame no próprio banco e Notificação
+        prepara o aviso ao paciente.
+      referencia:
+        rotulo: Material oficial · Exemplo arquitetural
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/exemplo-arquitetural/#contexto-e-fronteiras
+    - termo: Evento
+      definicao: Mensagem que descreve um fato de domínio que já aconteceu, como a disponibilização de um resultado. Quem
+        publica o evento não depende de quem o recebe para concluir o próprio trabalho.
+      referencia:
+        rotulo: Material oficial · Evento, comando e mensagem
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#evento-comando-e-mensagem
+    - termo: Contrato do evento
+      definicao: Lista de campos, tipos e significado que publicador e consumidores combinam. O evento desta ODA se chama
+        `ResultadoLaboratorialDisponibilizado.v1` e tem cinco campos obrigatórios.
+      referencia:
+        rotulo: Material oficial · Esquema, compatibilidade e evolução
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#esquema-compatibilidade-e-evolucao
+    - termo: Tópico e partição
+      definicao: Um tópico do Kafka é o canal onde os eventos ficam gravados, dividido em partições. Cada partição é uma sequência
+        de registros que só cresce e que a leitura não apaga.
+      referencia:
+        rotulo: Material oficial · Partição, grupo de consumidores e atraso
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+    - termo: Chave da mensagem
+      definicao: Valor que o produtor usa para escolher a partição. Nesta ODA a chave é o `patient_id`, de modo que os resultados
+        de um mesmo paciente ficam na mesma partição.
+    - termo: Offset e commit
+      definicao: O offset é o número do registro dentro da partição, contado a partir de zero. O commit é a confirmação pela
+        qual o consumidor informa que processou um registro e passa ao seguinte.
+    - termo: Grupo de consumidores
+      definicao: Conjunto de processos que dividem a leitura de um tópico em nome de uma capacidade, chamado em inglês de
+        *consumer group*. Grupos diferentes leem o tópico inteiro com offsets próprios.
+      referencia:
+        rotulo: Material oficial · Partição, grupo de consumidores e atraso
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+    - termo: Entrega pelo menos uma vez
+      definicao: Garantia de entrega que evita a perda ao custo de admitir repetição. Um registro processado e não confirmado
+        volta a ser entregue ao grupo.
+      referencia:
+        rotulo: Material oficial · Entrega pelo menos uma vez e idempotência
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#entrega-pelo-menos-uma-vez-e-idempotencia
+    - termo: Idempotência
+      definicao: Propriedade do consumidor que aplica a mesma ocorrência duas vezes com o mesmo efeito de negócio de uma única
+        aplicação. Em Faturamento, a segunda entrega do mesmo evento não gera segunda cobrança.
+    - termo: Dead-letter queue
+      definicao: Fila ou tópico que guarda as mensagens que não puderam seguir o fluxo normal, com o motivo da falha. A sigla
+        usada no material é DLQ.
+      referencia:
+        rotulo: Material oficial · Dead-letter queue como registro de falhas
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas
+    - termo: Atraso do grupo
+      definicao: Quantidade de registros gravados que o grupo ainda não confirmou, somada nas partições. O termo em inglês
+        é *consumer lag*.
+  - tipo: conceito
+    titulo: Caso hospitalar desta ODA
+    texto: Na plataforma da rede hospitalar fictícia usada no curso, o serviço Resultados publica o evento `ResultadoLaboratorialDisponibilizado.v1`
+      quando o resultado de um exame fica disponível para consulta. Faturamento reage ao evento registrando a cobrança administrativa
+      do exame no próprio banco. Notificação reage ao mesmo evento preparando o aviso ao paciente, sem que Resultados precise
+      chamar qualquer um dos dois. Nesta ODA o tópico do Kafka é reproduzido por um programa Python, que guarda as partições
+      em listas na memória.
+  - tipo: checklist
+    titulo: Ao concluir, você poderá
+    itens:
+    - Explicar por que a chave `patient_id` mantém os resultados de um paciente na mesma partição e na ordem de publicação.
+    - Distinguir dois grupos que leem o tópico inteiro de dois membros que dividem as partições de um mesmo grupo.
+    - Descrever como o commit depois do processamento leva à entrega repetida do exame E-102.
+    - Explicar por que o consumidor idempotente registra uma única cobrança mesmo com a entrega repetida.
+    - Relacionar o desvio de um evento inválido para a DLQ ao atraso do grupo, que volta a zero.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🧭 Como ter o código na sua máquina
+    texto: O código desta ODA está na pasta `codigo/oda-09/` do repositório `odas-arquitetura-software`, que quem concluiu
+      o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. Os programas usam só a biblioteca padrão do
+      Python 3 e dispensam Docker e instalação de pacotes. Os trechos exibidos nas abas vêm do commit `8e8890b`, que o botão
+      Ver no GitHub de cada trecho abre no navegador.
+    links:
+    - rotulo: 'Módulo 0: preparação do ambiente'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
+    - rotulo: Pasta codigo/oda-09 no GitHub, commit 8e8890b
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b/codigo/oda-09
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do Módulo 5 cobertas por esta ODA. A página Padrões e decisões mostra os mesmos
+      trechos de código com a saída das execuções de 03/12/2026.
+    links:
+    - rotulo: Material oficial · Partição, grupo de consumidores e atraso
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+    - rotulo: Material oficial · Entrega pelo menos uma vez e idempotência
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#entrega-pelo-menos-uma-vez-e-idempotencia
+    - rotulo: Material oficial · Reentrega e efeito único em código
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#reentrega-e-efeito-unico-em-codigo
+    - rotulo: Material oficial · Partição por chave e grupos no Kafka
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#particao-por-chave-e-grupos-no-kafka
+    - rotulo: Material oficial · Dead-letter queue como registro de falhas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas
+    - rotulo: Material oficial · Desvio para a DLQ e atraso do grupo
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#desvio-para-a-dlq-e-atraso-do-grupo
+- id: conceitos
+  titulo: Conceitos
+  blocos:
+  - tipo: legenda
+    texto: Esta aba retoma os conceitos do Módulo 5 usados no laboratório e associa cada conceito a um trecho do código. As
+      saídas dos programas aparecem no Laboratório.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📂 Onde está o código
+    texto: Os arquivos desta aba ficam em `codigo/oda-09/` no repositório `odas-arquitetura-software`. O botão Ver no GitHub
+      de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
+      localiza qualquer arquivo pelo caminho exibido no trecho.
+    links:
+    - rotulo: Pasta codigo/oda-09 no GitHub, commit 8e8890b
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b/codigo/oda-09
+  - tipo: conceito
+    titulo: Evento e contrato
+    texto: Um evento descreve um fato de domínio no passado, como a disponibilização do resultado de um exame. O contrato
+      do evento lista os campos que Resultados publica e que os consumidores podem esperar. O material oficial recomenda um
+      nome versionado como `ResultadoLaboratorialDisponibilizado.v1` junto de um esquema estrito que recusa campos desconhecidos.
+      O contrato desta ODA carrega só identificadores sintéticos e a referência ao resultado, de modo que o laudo clínico
+      não circula no evento.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-09/contrato.py
+    commit: 8e8890b
+    contexto: O arquivo `contrato.py` define os cinco campos do evento e a função `validar`, que recusa o evento com campo
+      ausente ou desconhecido.
+    inicio: 9
+    linhas:
+    - CAMPOS = ("event_id", "occurred_at", "exam_id", "patient_id", "result_reference")
+    - ''
+    - ''
+    - 'class ContratoInvalido(ValueError):'
+    - '    pass'
+    - ''
+    - ''
+    - 'def validar(evento):'
+    - '    faltando = [c for c in CAMPOS if c not in evento]'
+    - '    desconhecidos = sorted(set(evento) - set(CAMPOS))'
+    - '    if faltando:'
+    - '        raise ContratoInvalido(f"campo obrigatório ausente: {'', ''.join(faltando)}")'
+    - '    if desconhecidos:'
+    - '        raise ContratoInvalido(f"campo desconhecido: {'', ''.join(desconhecidos)}")'
+    anotacoes:
+    - linha: 9
+      texto: Os cinco campos obrigatórios do contrato v1.
+    - linha: 18
+      texto: Campos que o contrato v1 não declara.
+    - linha: 22
+      texto: Um campo novo faz o evento ser recusado.
+  - tipo: conceito
+    titulo: Tópico, partição e offset
+    texto: No Kafka, cada tópico é dividido em partições. Cada partição é uma sequência própria de registros numerados a partir
+      de zero. O número do registro dentro da partição é o offset. O produtor escolhe a partição pela chave da mensagem, de
+      modo que registros com a mesma chave caem sempre na mesma partição e são lidos na ordem de gravação. O programa desta
+      ODA calcula a partição pelo CRC32 da chave, o mesmo cálculo padrão do cliente librdkafka usado na ODA 10.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-09/log_particionado.py
+    commit: 8e8890b
+    contexto: O arquivo `log_particionado.py` reproduz um tópico com as partições guardadas em listas. O trecho escolhe a
+      partição pela chave e grava o registro no fim da partição.
+    inicio: 33
+    linhas:
+    - '    def particao_da_chave(self, chave):'
+    - '        return zlib.crc32(chave.encode("utf-8")) % len(self.particoes)'
+    - ''
+    - '    def publicar(self, chave, valor):'
+    - '        particao = self.particao_da_chave(chave)'
+    - '        registro = Registro(particao, len(self.particoes[particao]), chave, valor)'
+    - '        self.particoes[particao].append(registro)'
+    - '        return registro'
+    anotacoes:
+    - linha: 34
+      texto: Resto da divisão do CRC32 da chave pelo número de partições.
+    - linha: 38
+      texto: O offset é a posição do registro na lista da partição.
+    - linha: 39
+      texto: Gravar só acrescenta no fim. Nada é alterado nem apagado.
+  - tipo: diagrama
+    id: D-01
+    tipo_diagrama: Fluxo
+    titulo: Um tópico de três partições lido por dois grupos
+    mermaid: "flowchart LR\n    R[\"Resultados<br/>chave patient_id\"] --> P0[\"partição 0<br/>P-01\"]\n    R --> P1[\"partição\
+      \ 1<br/>P-03\"]\n    R --> P2[\"partição 2<br/>P-02\"]\n    P0 --> F[\"grupo faturamento<br/>offsets próprios\"]\n \
+      \   P1 --> F\n    P2 --> F\n    P0 --> N[\"grupo notificacao<br/>offsets próprios\"]\n    P1 --> N\n    P2 --> N"
+  - tipo: conceito
+    titulo: Grupo de consumidores e commit
+    texto: Um grupo de consumidores é o conjunto de processos que dividem a leitura de um tópico em nome de uma mesma capacidade.
+      Dentro do grupo, cada partição é lida por um único membro de cada vez. Grupos diferentes leem o tópico inteiro, porque
+      cada grupo guarda os próprios offsets confirmados. O consumidor confirma o offset com o commit. O offset confirmado
+      é o do próximo registro a ler, de modo que o grupo que confirmou o offset 2 recebe em seguida o registro do offset 3.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-09/log_particionado.py
+    commit: 8e8890b
+    contexto: Ainda em `log_particionado.py`, o método `ler` devolve os registros a partir do último offset confirmado pelo
+      grupo. O método `confirmar` faz o commit do registro processado.
+    inicio: 42
+    linhas:
+    - '    def ler(self, grupo, particao):'
+    - '        """Devolve os registros da partição a partir do último offset confirmado pelo grupo."""'
+    - '        inicio = self.confirmados.get((grupo, particao), 0)'
+    - '        return self.particoes[particao][inicio:]'
+    - ''
+    - '    def confirmar(self, grupo, registro):'
+    - '        """Commit: o grupo declara que processou o registro e não quer recebê-lo de novo."""'
+    - '        self.confirmados[(grupo, registro.particao)] = registro.offset + 1'
+    anotacoes:
+    - linha: 44
+      texto: Cada par de grupo e partição tem o próprio offset confirmado.
+    - linha: 45
+      texto: Ler não remove registros da partição.
+    - linha: 49
+      texto: O offset confirmado aponta para o próximo registro.
+  - tipo: conceito
+    titulo: Entrega pelo menos uma vez
+    texto: Segundo o material oficial, a entrega pelo menos uma vez admite repetição. O consumidor recebe a mensagem, grava
+      o efeito e pode cair antes de confirmar, situação em que o broker não tem como saber que a gravação ocorreu e entrega
+      a mensagem de novo. A repetição decorre da decisão de não perder trabalho diante de falhas ambíguas. Por isso Faturamento
+      trata a repetição no próprio banco, com a tabela `processed_events`.
+  - tipo: diagrama
+    id: D-02
+    tipo_diagrama: Sequência
+    titulo: Queda entre o efeito e o commit
+    mermaid: "flowchart TB\n    A[\"lê E-102 no offset 1\"] --> B[\"registra a cobrança de E-102\"]\n    B --> C[\"processo\
+      \ cai<br/>sem commit do offset 1\"]\n    C --> D[\"novo consumidor no mesmo grupo<br/>lê a partir do offset 1\"]\n \
+      \   D --> E[\"recebe E-102 outra vez\"]"
+  - tipo: conceito
+    titulo: Idempotência na mesma transação
+    texto: Idempotência significa que aplicar a mesma ocorrência mais de uma vez tem o mesmo efeito de negócio observável
+      que aplicá-la uma única vez. O material oficial recomenda registrar a deduplicação e o efeito na mesma transação, para
+      evitar o intervalo em que um é gravado sem o outro. Um *cache* na memória do processo é insuficiente, porque reinício,
+      réplica diferente e expiração permitem a duplicidade.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-09/faturamento.py
+    commit: 8e8890b
+    contexto: O arquivo `faturamento.py` tem dois consumidores de Faturamento. O idempotente grava o `event_id` em `processed_events`
+      e a cobrança em `billing_effects` dentro de uma única transação SQLite.
+    inicio: 33
+    linhas:
+    - 'class FaturamentoIdempotente(FaturamentoIngenuo):'
+    - '    def processar(self, evento):'
+    - '        try:'
+    - '            with self.banco:  # uma transação: as duas linhas entram juntas ou nenhuma entra'
+    - '                self.banco.execute("INSERT INTO processed_events VALUES (?)", (evento["event_id"],))'
+    - '                self.banco.execute("INSERT INTO billing_effects VALUES (?, ?)", (evento["exam_id"], VALOR_CENTAVOS))'
+    - '        except sqlite3.IntegrityError:'
+    - '            return "duplicata reconhecida, nenhuma cobrança nova"'
+    - '        return "cobrança registrada"'
+    anotacoes:
+    - linha: 36
+      texto: As duas inserções formam uma transação.
+    - linha: 37
+      texto: O event_id é a chave primária da tabela.
+    - linha: 39
+      texto: Um event_id repetido viola a chave primária e desfaz a transação.
+  - tipo: comparativo
+    colunas:
+    - Consumidor ingênuo
+    - Consumidor idempotente
+    linhas:
+    - dimensao: Primeira entrega de E-102
+      valores:
+      - Registra a cobrança
+      - Registra o `event_id` e a cobrança
+    - dimensao: Segunda entrega de E-102
+      valores:
+      - Registra outra cobrança
+      - Reconhece a duplicata e não cobra
+    - dimensao: Cobranças de E-102 no banco
+      valores:
+      - '2'
+      - '1'
+    - dimensao: Onde a identidade é guardada
+      valores:
+      - Em lugar nenhum
+      - Na tabela `processed_events`
+  - tipo: conceito
+    titulo: Dead-letter queue e partição retida
+    texto: Uma dead-letter queue recebe as mensagens que não puderam seguir a política normal, com o motivo da falha. O material
+      oficial separa o erro transitório, que merece nova tentativa com limite, do erro permanente. Um campo fora do contrato
+      é erro permanente e vai direto à DLQ, porque repetir não muda o resultado. Num log particionado, um registro que falha
+      sempre retém a partição inteira, porque o grupo só avança o offset confirmado em ordem.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-09/demo_dlq.py
+    commit: 8e8890b
+    contexto: O arquivo `demo_dlq.py` compara a nova tentativa sem limite com o desvio para a DLQ. O trecho trata o evento
+      recusado pelo contrato nos dois modos.
+    inicio: 35
+    linhas:
+    - '        except ContratoInvalido as erro:'
+    - '            if dlq is None:'
+    - '                for tentativa in range(1, TENTATIVAS_POR_RODADA + 1):'
+    - '                    print(f"    offset {registro.offset}  {registro.valor[''exam_id'']}  tentativa {tentativa}: {erro}")'
+    - '                print("    ... o consumidor volta ao mesmo offset na próxima rodada")'
+    - '                return'
+    - '            dlq.publicar(registro.chave, {"evento": registro.valor, "motivo": str(erro),'
+    - '                                          "origem": f"{topico.nome}/0/{registro.offset}"})'
+    - '            print(f"    offset {registro.offset}  {registro.valor[''exam_id'']}  enviado à DLQ: {erro}")'
+    - '        topico.confirmar(GRUPO, registro)'
+    anotacoes:
+    - linha: 36
+      texto: Sem DLQ, o consumidor repete o mesmo offset.
+    - linha: 40
+      texto: A rodada termina sem commit e a partição fica retida.
+    - linha: 41
+      texto: Com DLQ, o evento é copiado com o motivo e a origem.
+  - tipo: conceito
+    titulo: Atraso do grupo
+    texto: O atraso do grupo é a diferença entre o fim do log de cada partição e o offset confirmado pelo grupo, somada nas
+      partições. Um atraso que cresce indica que o grupo consome mais devagar do que o produtor publica ou que um registro
+      está retido numa partição. No caso hospitalar, o atraso de Faturamento informa quantos resultados já publicados ainda
+      não geraram a cobrança correspondente.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-09/log_particionado.py
+    commit: 8e8890b
+    contexto: Em `log_particionado.py`, o método `atraso` soma os registros de cada partição gravados depois do último offset
+      confirmado pelo grupo.
+    inicio: 51
+    linhas:
+    - '    def atraso(self, grupo):'
+    - '        """Lag do grupo: registros gravados que o grupo ainda não confirmou, somados nas partições."""'
+    - '        return sum(len(p) - self.confirmados.get((grupo, i), 0) for i, p in enumerate(self.particoes))'
+    anotacoes:
+    - linha: 53
+      texto: Tamanho da partição menos o offset confirmado, somado nas partições.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções usadas nesta aba.
+    links:
+    - rotulo: Material oficial · Evento, comando e mensagem
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#evento-comando-e-mensagem
+    - rotulo: Material oficial · Esquema, compatibilidade e evolução
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#esquema-compatibilidade-e-evolucao
+    - rotulo: Material oficial · Fila, tópico e log distribuído
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#fila-topico-e-log-distribuido
+    - rotulo: Material oficial · Partição, grupo de consumidores e atraso
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+    - rotulo: Material oficial · Entrega pelo menos uma vez e idempotência
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#entrega-pelo-menos-uma-vez-e-idempotencia
+    - rotulo: Material oficial · Dead-letter queue como registro de falhas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas
+    - rotulo: Material oficial · Outbox, inbox e fronteiras de escrita
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#outbox-inbox-e-fronteiras-de-escrita
+- id: laboratorio
+  titulo: Laboratório
+  blocos:
+  - tipo: legenda
+    texto: O Laboratório executa três programas que usam só a biblioteca padrão do Python. Nenhum arquivo precisa ser alterado
+      durante os 12 minutos previstos para a aba.
+  - tipo: glossario
+    titulo: 📘 Conceitos usados nesta aba
+    texto: Os termos técnicos desta aba estão explicados abaixo na ordem em que aparecem.
+    itens:
+    - termo: Terminal
+      definicao: Programa em que se digitam comandos de texto, chamado PowerShell no Windows e Terminal no macOS e no Linux.
+        O VS Code abre um terminal integrado pelo menu Terminal › Novo Terminal.
+    - termo: Tópico, partição e offset
+      definicao: O tópico guarda os eventos em partições, nas quais o offset é o número de cada registro contado a partir
+        de zero.
+    - termo: Grupo de consumidores
+      definicao: Conjunto de processos que leem um tópico em nome de uma capacidade, com offsets confirmados próprios. Nesta
+        aba os grupos se chamam `faturamento` e `notificacao`.
+    - termo: Commit
+      definicao: Confirmação pela qual o consumidor informa ao tópico que processou um registro. O registro sem commit volta
+        a ser entregue ao grupo.
+    - termo: Idempotência
+      definicao: Propriedade do consumidor que recebe o mesmo evento duas vezes e registra um único efeito de negócio.
+    - termo: DLQ
+      definicao: Sigla de *dead-letter queue*, o destino das mensagens que não puderam seguir o fluxo normal, guardadas com
+        o motivo da falha.
+    - termo: Atraso do grupo
+      definicao: Registros gravados que o grupo ainda não confirmou, somados nas partições.
+  - tipo: faixa
+    estilo: objetivo
+    problema: Resultados publica um evento por exame disponível, do qual Faturamento precisa registrar exatamente uma cobrança.
+      O processo de Faturamento pode cair entre o registro da cobrança e a confirmação do offset do evento.
+    impacto: Sem idempotência, a entrega repetida de um evento gera uma segunda cobrança do mesmo exame para o plano de saúde.
+      Sem DLQ, um único evento fora do contrato impede a cobrança de todos os exames gravados depois dele na mesma partição.
+    mecanismo: Três programas reproduzem o tópico em memória. O primeiro mostra a partição escolhida pela chave e a leitura
+      por grupos, o segundo provoca a queda antes do commit e o terceiro envia o evento inválido à DLQ.
+    comprovacao: Os três resultados do paciente P-01 ficam na partição 0 em offsets crescentes. O consumidor ingênuo termina
+      com duas cobranças de E-102 enquanto o idempotente termina com uma só. Com a DLQ, o atraso do grupo volta a zero depois
+      da cobrança de E-203 e E-204.
+  - tipo: passos
+    itens:
+    - titulo: Abrir o terminal na pasta da ODA
+      texto: No VS Code, abra a pasta `odas-arquitetura-software` pelo menu Arquivo › Abrir Pasta e abra um terminal pelo
+        menu Terminal › Novo Terminal. Em seguida, atualize o repositório e entre na pasta da ODA.
+      editor:
+        rotulo: terminal
+        linhas:
+        - git pull
+        - cd codigo/oda-09
+  - tipo: passos
+    itens:
+    - titulo: Publicar seis eventos e ler por grupos
+      texto: O programa publica seis resultados de três pacientes num tópico de três partições, com a chave `patient_id`.
+        Em seguida mostra a leitura por dois grupos e a divisão das partições entre dois membros do grupo `faturamento`.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python demo_chave_e_grupos.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-09
+    comandos:
+    - entrada: python demo_chave_e_grupos.py
+      saida: "Resultados publica 6 eventos no tópico hospital.resultados.v1, chave = patient_id\n  evt-001  E-101  chave P-01\
+        \  -> partição 0, offset 0\n  evt-002  E-102  chave P-02  -> partição 2, offset 0\n  evt-003  E-103  chave P-01  ->\
+        \ partição 0, offset 1\n  evt-004  E-104  chave P-03  -> partição 1, offset 0\n  evt-005  E-105  chave P-02  -> partição\
+        \ 2, offset 1\n  evt-006  E-106  chave P-01  -> partição 0, offset 2\n\nOrdem lida em cada partição\n  partição 0:\
+        \ E-101 (P-01), E-103 (P-01), E-106 (P-01)\n  partição 1: E-104 (P-03)\n  partição 2: E-102 (P-02), E-105 (P-02)\n\
+        \nDois grupos diferentes, um membro em cada\n  grupo faturamento  leu 6 eventos\n  grupo notificacao  leu 6 eventos\n\
+        \nGrupo faturamento com dois membros\n  faturamento-1  partições [0, 1]  exames E-101, E-103, E-106, E-104\n  faturamento-2\
+        \  partições [2]  exames E-102, E-105"
+      origem: executado
+      dica: Publica seis eventos e mostra partições e grupos.
+    cenarios:
+    - rotulo: Executar demo_chave_e_grupos.py
+      comando: python demo_chave_e_grupos.py
+  - tipo: conceito
+    titulo: Chave, partição e grupos na saída
+    texto: Os três resultados de P-01 receberam a partição 0 e os offsets 0, 1 e 2, na ordem de publicação. Os grupos `faturamento`
+      e `notificacao` leram os seis eventos cada um, porque cada grupo tem offsets próprios. Dentro do grupo `faturamento`,
+      o membro `faturamento-1` ficou com as partições 0 e 1 e o membro `faturamento-2` com a partição 2.
+  - tipo: passos
+    itens:
+    - titulo: Provocar a queda antes do commit
+      texto: O programa publica três resultados do paciente P-01 e consome a partição com commit depois do processamento.
+        Na primeira execução, o consumidor cai depois de registrar a cobrança de E-102. O roteiro roda primeiro com a classe
+        `FaturamentoIngenuo` e depois com a classe `FaturamentoIdempotente`, sobre os exames E-101, E-102 e E-103.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python demo_reentrega.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-09
+    comandos:
+    - entrada: python demo_reentrega.py
+      saida: "Três eventos do paciente P-01 numa partição, commit depois do processamento\n\nFaturamentoIngenuo\n  execução\
+        \ 1\n    offset 0  E-101  cobrança registrada\n    offset 1  E-102  cobrança registrada\n    ✗ o processo cai depois\
+        \ da cobrança e antes do commit\n  offset confirmado pelo grupo: 0\n  execução 2, mesmo grupo, recomeça do offset\
+        \ 1\n    offset 1  E-102  cobrança registrada\n    offset 2  E-103  cobrança registrada\n  cobranças de E-102 no banco:\
+        \ 2\n\nFaturamentoIdempotente\n  execução 1\n    offset 0  E-101  cobrança registrada\n    offset 1  E-102  cobrança\
+        \ registrada\n    ✗ o processo cai depois da cobrança e antes do commit\n  offset confirmado pelo grupo: 0\n  execução\
+        \ 2, mesmo grupo, recomeça do offset 1\n    offset 1  E-102  duplicata reconhecida, nenhuma cobrança nova\n    offset\
+        \ 2  E-103  cobrança registrada\n  cobranças de E-102 no banco: 1"
+      origem: executado
+      dica: Repete a entrega de E-102 com os dois consumidores.
+    cenarios:
+    - rotulo: Executar demo_reentrega.py
+      comando: python demo_reentrega.py
+  - tipo: conceito
+    titulo: Entrega repetida e efeito único
+    texto: Nas duas execuções o offset confirmado ficou em 0, porque a queda aconteceu antes do commit de E-102. A segunda
+      execução recomeçou do offset 1 e recebeu E-102 outra vez. O consumidor ingênuo terminou com duas cobranças de E-102
+      no banco de Faturamento, porque registrou a cobrança nas duas entregas. O idempotente reconheceu o `event_id` já gravado
+      em `processed_events` e manteve uma única cobrança de E-102 no banco.
+  - tipo: faixa
+    estilo: sucesso
+    texto: A entrega repetida aconteceu com os dois consumidores. A diferença entre eles está só no efeito de negócio gravado
+      no banco de Faturamento.
+  - tipo: passos
+    itens:
+    - titulo: Enviar um evento inválido à DLQ
+      texto: O programa publica quatro resultados do paciente P-02 numa partição de um tópico em memória. O segundo resultado
+        traz o campo `result_status`, que o contrato v1 não declara. O roteiro roda primeiro com nova tentativa sem limite
+        e depois com o desvio para a DLQ.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python demo_dlq.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-09
+    comandos:
+    - entrada: python demo_dlq.py
+      saida: "Quatro eventos do paciente P-02, o segundo com um campo fora do contrato v1\n\nNova tentativa sem limite\n \
+        \   offset 0  E-201  cobrança registrada\n    offset 1  E-202  tentativa 1: campo desconhecido: result_status\n  \
+        \  offset 1  E-202  tentativa 2: campo desconhecido: result_status\n    offset 1  E-202  tentativa 3: campo desconhecido:\
+        \ result_status\n    ... o consumidor volta ao mesmo offset na próxima rodada\n  atraso do grupo (lag): 3 eventos\
+        \ sem confirmação a partir do offset 1\n\nDead-letter queue\n    offset 0  E-201  cobrança registrada\n    offset\
+        \ 1  E-202  enviado à DLQ: campo desconhecido: result_status\n    offset 2  E-203  cobrança registrada\n    offset\
+        \ 3  E-204  cobrança registrada\n  atraso do grupo (lag): 0\n  na DLQ: evt-002, origem hospital.resultados.v1/0/1,\
+        \ motivo \"campo desconhecido: result_status\""
+      origem: executado
+      dica: Compara a nova tentativa sem limite com a DLQ.
+    cenarios:
+    - rotulo: Executar demo_dlq.py
+      comando: python demo_dlq.py
+  - tipo: conceito
+    titulo: Partição retida e partição liberada
+    texto: Com nova tentativa sem limite, o consumidor repetiu o offset 1 a cada rodada e o atraso do grupo ficou em três
+      registros, com E-203 e E-204 sem cobrança. Com a DLQ, o evento E-202 foi copiado para o tópico `hospital.resultados.v1.dlq`
+      com o motivo e a origem `hospital.resultados.v1/0/1`. O offset foi confirmado, os dois exames seguintes foram cobrados
+      e o atraso do grupo voltou a zero.
+  - tipo: faixa
+    estilo: quebra
+    texto: A DLQ não corrige o contrato. Segundo o material oficial, a DLQ sem responsável, alerta e procedimento de decisão
+      passa a guardar falhas que ninguém examina.
+  - tipo: faixa
+    estilo: erro
+    sintoma: 'O terminal mostra `python: command not found` ou abre a loja da Microsoft.'
+    causa: O Python 3 está instalado com outro nome de comando, comum no macOS, no Linux e em algumas instalações do Windows.
+    correcao: Use `python3 demo_reentrega.py` no macOS e no Linux ou `py demo_reentrega.py` no Windows.
+  - tipo: faixa
+    estilo: erro
+    sintoma: O terminal mostra `No such file or directory` ou `can't open file`.
+    causa: O terminal não está na pasta `codigo/oda-09`.
+    correcao: Execute `cd codigo/oda-09` a partir da pasta `odas-arquitetura-software` e repita o comando.
+  - tipo: checklist
+    titulo: Checklist final
+    itens:
+    - Os resultados E-101, E-103 e E-106 de P-01 ficaram na partição 0 nos offsets 0, 1 e 2.
+    - Os grupos `faturamento` e `notificacao` leram os seis eventos cada um.
+    - Os dois membros do grupo `faturamento` dividiram as três partições sem sobreposição.
+    - O consumidor ingênuo terminou com duas cobranças de E-102 e o idempotente com uma.
+    - Com a DLQ, o evento E-202 foi desviado e o atraso do grupo voltou a zero.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: As seções com código da página Padrões e decisões trazem os mesmos trechos e as saídas desta aba.
+    links:
+    - rotulo: Material oficial · Reentrega e efeito único em código
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#reentrega-e-efeito-unico-em-codigo
+    - rotulo: Material oficial · Partição por chave e grupos no Kafka
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#particao-por-chave-e-grupos-no-kafka
+    - rotulo: Material oficial · Desvio para a DLQ e atraso do grupo
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#desvio-para-a-dlq-e-atraso-do-grupo
+    - rotulo: Material oficial · Exemplo arquitetural, contexto e fronteiras
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/exemplo-arquitetural/#contexto-e-fronteiras
+- id: verificacao
+  titulo: Verificação
+  blocos:
+  - tipo: legenda
+    texto: As perguntas abaixo tratam do conteúdo do Módulo 5 do material oficial. Cada alternativa exibe uma explicação depois
+      da escolha.
+  - tipo: quiz
+    perguntas:
+    - enunciado: Segundo o material oficial, o que um evento descreve?
+      alternativas:
+      - texto: Um fato de domínio que já aconteceu.
+        correta: true
+        explicacao: O publicador afirma apenas o que sabe enquanto quem recebe decide a própria reação.
+      - texto: Uma ação que um destinatário pode aceitar ou rejeitar.
+        correta: false
+        explicacao: Essa é a definição de comando, que carrega intenção dirigida.
+      - texto: Os bytes e cabeçalhos que trafegam pelo broker.
+        correta: false
+        explicacao: Essa é a definição de mensagem, o termo de transporte.
+    - enunciado: Segundo o material oficial, por que a entrega pelo menos uma vez admite repetição?
+      alternativas:
+      - texto: Porque o consumidor pode gravar o efeito e cair antes de confirmar a mensagem, que o broker então entrega de
+          novo.
+        correta: true
+        explicacao: O broker não tem como saber que a gravação ocorreu antes da queda.
+      - texto: Porque o broker apaga a mensagem antes de entregá-la.
+        correta: false
+        explicacao: Apagar antes da entrega levaria à perda, típica do modelo no máximo uma vez.
+      - texto: Porque cada consumidor recebe uma cópia diferente do evento.
+        correta: false
+        explicacao: A repetição trata da mesma mensagem entregue mais de uma vez ao mesmo consumidor.
+    - enunciado: Segundo o material oficial, o que significa idempotência?
+      alternativas:
+      - texto: Aplicar a mesma ocorrência mais de uma vez tem o mesmo efeito de negócio que aplicá-la uma vez.
+        correta: true
+        explicacao: Registrar a nova tentativa e confirmar a mensagem continua permitido.
+      - texto: Na segunda tentativa nada acontece, nem mesmo o registro da tentativa.
+        correta: false
+        explicacao: O material admite registrar a tentativa e medir o motivo.
+      - texto: O broker garante que cada mensagem chega uma única vez.
+        correta: false
+        explicacao: A idempotência é uma propriedade do consumidor, que reconhece a ocorrência já processada.
+    - enunciado: Segundo o material oficial, onde a deduplicação deve ser registrada em relação ao efeito de negócio?
+      alternativas:
+      - texto: Na mesma transação do efeito, quando possível.
+        correta: true
+        explicacao: Isso evita o intervalo em que um é gravado sem o outro.
+      - texto: Num *cache* na memória do processo consumidor.
+        correta: false
+        explicacao: Reinício, réplica diferente e expiração permitem a duplicidade.
+      - texto: Num arquivo de log consultado depois do efeito.
+        correta: false
+        explicacao: Um registro posterior ao efeito deixa aberto o intervalo da falha.
+    - enunciado: Segundo o material oficial, como o Kafka trata a ordem das mensagens?
+      alternativas:
+      - texto: A ordem é normalmente garantida dentro de cada partição.
+        correta: true
+        explicacao: A chave escolhida mantém na mesma partição os eventos que precisam de ordem.
+      - texto: A ordem é global entre todas as partições de um tópico.
+        correta: false
+        explicacao: O material afirma que a ordem global não é garantida.
+      - texto: A ordem é garantida apenas para consumidores do mesmo grupo.
+        correta: false
+        explicacao: A ordem é definida pela partição em que o registro foi gravado.
+    - enunciado: Segundo o material oficial, o que é o offset num log distribuído?
+      alternativas:
+      - texto: O marcador que indica até onde cada consumidor já leu.
+        correta: true
+        explicacao: Ele permite que grupos leiam a mesma sequência em ritmos diferentes.
+      - texto: O tempo que a mensagem fica guardada no log.
+        correta: false
+        explicacao: Esse é o prazo de guarda, definido em tempo ou tamanho.
+      - texto: O identificador do evento usado na deduplicação.
+        correta: false
+        explicacao: A deduplicação usa o `event_id`, que identifica a ocorrência.
+    - enunciado: Segundo o material oficial, como dois grupos de consumidores leem o mesmo tópico do Kafka?
+      alternativas:
+      - texto: Cada grupo lê o tópico inteiro, com offsets próprios.
+        correta: true
+        explicacao: Por isso Faturamento e Notificação recebem os mesmos resultados.
+      - texto: Os dois grupos dividem as partições entre si.
+        correta: false
+        explicacao: A divisão de partições acontece entre membros de um mesmo grupo.
+      - texto: O segundo grupo só recebe o que o primeiro já confirmou.
+        correta: false
+        explicacao: Os grupos não dependem um do outro para ler.
+    - enunciado: Segundo o material oficial, o que limita o paralelismo de um grupo de consumidores no Kafka?
+      alternativas:
+      - texto: O número de partições do tópico.
+        correta: true
+        explicacao: Num tópico com três partições, um quarto membro fica sem partição para ler.
+      - texto: O número de grupos que leem o tópico.
+        correta: false
+        explicacao: Cada grupo lê o tópico inteiro sem afetar o paralelismo dos outros.
+      - texto: O tamanho das mensagens publicadas.
+        correta: false
+        explicacao: O tamanho afeta a vazão, sem limitar o número de membros ativos.
+    - enunciado: Segundo o material oficial, qual falha vai direto à DLQ sem nova tentativa?
+      alternativas:
+      - texto: Uma falha permanente, como um campo obrigatório ausente.
+        correta: true
+        explicacao: Repetir não mudaria o resultado da validação.
+      - texto: Um serviço externo indisponível por alguns segundos.
+        correta: false
+        explicacao: Essa falha é transitória e merece nova tentativa com limite.
+      - texto: Uma confirmação perdida na rede.
+        correta: false
+        explicacao: A confirmação perdida provoca reentrega, tratada pela idempotência.
+    - enunciado: Segundo o material oficial, o que acontece com uma DLQ sem responsável, alerta e procedimento de decisão?
+      alternativas:
+      - texto: Ela passa a ser um armazenamento silencioso de falhas.
+        correta: true
+        explicacao: A DLQ preserva a evidência para a decisão de recuperação, que cabe à equipe.
+      - texto: Ela corrige o esquema das mensagens automaticamente.
+        correta: false
+        explicacao: O material afirma que a DLQ não corrige esquema.
+      - texto: Ela reprocessa as mensagens até que sejam aceitas.
+        correta: false
+        explicacao: Reprocessar em laço é um risco que a equipe precisa evitar.
+  - tipo: resumo
+  - tipo: checklist
+    titulo: Para revisar depois da aula
+    itens:
+    - Ler a seção Partição, grupo de consumidores e atraso da página de conceitos do Módulo 5.
+    - Comparar a saída de `demo_reentrega.py` com a seção Reentrega e efeito único em código.
+    - Reler a separação entre erro transitório e permanente na seção sobre a dead-letter queue.
+    - Executar a ODA 10, que repete os mesmos roteiros num broker Kafka real.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do material oficial cobertas pelas perguntas.
+    links:
+    - rotulo: Material oficial · Evento, comando e mensagem
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#evento-comando-e-mensagem
+    - rotulo: Material oficial · Entrega pelo menos uma vez e idempotência
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#entrega-pelo-menos-uma-vez-e-idempotencia
+    - rotulo: Material oficial · Ordem de entrega por chave
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#ordem-de-entrega-por-chave
+    - rotulo: Material oficial · Fila, tópico e log distribuído
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#fila-topico-e-log-distribuido
+    - rotulo: Material oficial · Partição, grupo de consumidores e atraso
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+    - rotulo: Material oficial · Dead-letter queue como registro de falhas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas

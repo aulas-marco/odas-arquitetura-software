@@ -14,7 +14,7 @@ Portal publicado: <https://aulas-marco.github.io/odas-arquitetura-software/>
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `codigo/` | Programas Python executados nos Laboratórios. Os das ODAs 01, 02, 05, 06 e 07 usam só a biblioteca padrão, os das ODAs 03 e 04 declaram as bibliotecas em `requirements.txt`, e a ODA 08 usa Docker, com saída emulada para quem não tem Docker |
+| `codigo/` | Programas Python executados nos Laboratórios. Os das ODAs 01, 02, 05, 06, 07 e 09 usam só a biblioteca padrão. Os das ODAs 03 e 04 declaram as bibliotecas em `requirements.txt`. As ODAs 08 e 10 usam Docker, com saída emulada para quem não tem Docker |
 | `odas/<oda>/oda.yml` | Conteúdo de cada ODA, organizado em quatro abas de blocos |
 | `catalogo/odas.yml` | Catálogo das ODAs, com módulo, tempo, fontes no material oficial e commit de referência do código |
 | `docs/` | Página mestre, Módulo 0 e página de rastreabilidade, publicadas com MkDocs Material |

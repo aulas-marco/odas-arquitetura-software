@@ -158,7 +158,7 @@ Ambiente pronto.
 O número da versão do Python pode ser diferente na máquina do aluno. Um item marcado como `FALTA` indica a etapa deste módulo que precisa ser refeita. Um `[AVISO]` sobre o comando `code` permite seguir com os laboratórios, porque o VS Code também abre pelo menu do sistema.
 
 !!! note "Docker é opcional"
-    A ODA 08 usa o Docker, um programa que executa serviços em contêineres isolados. Quem não instalar o Docker vê no terminal simulado da ODA a saída gravada de uma execução real, conforme explica a página [Preparação do Docker](docker.md).
+    As ODAs 08 e 10 usam o Docker, um programa que executa serviços em contêineres isolados. Quem não instalar o Docker vê no terminal simulado de cada ODA a saída gravada de uma execução real, conforme explica a página [Preparação do Docker](docker.md).
 
 ## 6. Atualizar antes de cada aula
 

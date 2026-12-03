@@ -62,12 +62,12 @@ abas:
     texto: O código desta ODA está na pasta `codigo/oda-06/` do repositório `odas-arquitetura-software`, que quem concluiu
       o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. Os programas desta ODA usam só a biblioteca
       padrão do Python 3.11 ou mais recente e dispensam a instalação de bibliotecas. Os trechos exibidos nas abas vêm do commit
-      `669d58e`, que o botão Ver no GitHub de cada trecho abre no navegador.
+      `8e8890b`, que o botão Ver no GitHub de cada trecho abre no navegador.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
-    - rotulo: Repositório no GitHub, commit 669d58e
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/669d58e
+    - rotulo: Repositório no GitHub, commit 8e8890b
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
@@ -99,8 +99,8 @@ abas:
       O botão Ver no GitHub de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e
       no Linux ou Cmd+P no macOS localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
-    - rotulo: Repositório no GitHub, commit 669d58e
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/669d58e
+    - rotulo: Repositório no GitHub, commit 8e8890b
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b
   - tipo: conceito
     titulo: Consistência entre serviços
     texto: Dentro de um serviço, uma transação ACID preserva as invariantes locais. Entre serviços, cada serviço confirma
@@ -114,7 +114,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-06/saga/participantes.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: O arquivo `participantes.py` concentra a regra comum aos três participantes. Um comando repetido é reconhecido
       pelo identificador e não altera o banco.
     inicio: 20
@@ -140,7 +140,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-06/saga/orquestrador.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: O arquivo `orquestrador.py` percorre os passos na ordem declarada e guarda os passos concluídos para compensá-los
       se um passo posterior falhar.
     inicio: 19
@@ -166,7 +166,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-06/saga/orquestrador.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: Ainda em `orquestrador.py`, as compensações rodam em ordem inversa e a falha de uma delas encerra a SAGA à espera
       de intervenção.
     inicio: 33
@@ -224,7 +224,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-06/cqrs/comandos.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: O arquivo `comandos.py` recusa o cancelamento de uma solicitação que não está solicitada. Cada mudança aceita
       publica um fato.
     inicio: 24
@@ -243,7 +243,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-06/cqrs/projecao.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: O arquivo `projecao.py` aplica os fatos ao painel e guarda a posição do último fato aplicado. A diferença entre
       o total de fatos e essa posição é a defasagem.
     inicio: 14

@@ -123,12 +123,12 @@ abas:
     texto: O código desta ODA está na pasta `codigo/oda-07/` do repositório `odas-arquitetura-software`, que quem concluiu
       o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. Os programas desta ODA usam só a biblioteca
       padrão do Python 3.11 ou mais recente e dispensam a instalação de bibliotecas. Os trechos exibidos nas abas vêm do commit
-      `669d58e`, que o botão Ver no GitHub de cada trecho abre no navegador.
+      `8e8890b`, que o botão Ver no GitHub de cada trecho abre no navegador.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
-    - rotulo: Repositório no GitHub, pasta codigo/oda-07 no commit 669d58e
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/669d58e/codigo/oda-07
+    - rotulo: Repositório no GitHub, pasta codigo/oda-07 no commit 8e8890b
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b/codigo/oda-07
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
@@ -160,8 +160,8 @@ abas:
       de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
-    - rotulo: Repositório no GitHub, pasta codigo/oda-07 no commit 669d58e
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/669d58e/codigo/oda-07
+    - rotulo: Repositório no GitHub, pasta codigo/oda-07 no commit 8e8890b
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b/codigo/oda-07
   - tipo: conceito
     titulo: Gateway na borda
     texto: A borda é o limite entre a rede interna da organização e os consumidores que chamam as APIs de fora dela. O API
@@ -177,7 +177,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-07/elegibilidade.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: O arquivo `elegibilidade.py` guarda os beneficiários sintéticos do serviço Elegibilidade. Nenhum arquivo do
       gateway testa o valor `plano_vencido`, que só o serviço produz.
     inicio: 13
@@ -204,7 +204,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-07/credenciais.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: O arquivo `credenciais.py` declara a tabela de chaves aceitas pelo gateway. Cada chave aponta para o nome do
       consumidor que a recebeu.
     inicio: 16
@@ -227,7 +227,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-07/credenciais.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: Ainda em `credenciais.py`, a função `verificar_jwt` confere primeiro o formato do token e depois a assinatura.
       Por último ela confere o campo `exp`, que marca o fim da validade.
     inicio: 60
@@ -261,7 +261,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-07/gateway.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: O arquivo `gateway.py` contém o método `_autenticar`, que aceita a chave de API no cabeçalho `apikey` ou o JWT
       no cabeçalho `Authorization` com o prefixo `Bearer`.
     inicio: 92
@@ -326,7 +326,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-07/gateway.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: Ainda em `gateway.py`, o método `_reservar_cota` conta as chamadas de cada consumidor por segundo e devolve
       o tempo de espera quando a cota acaba.
     inicio: 103
@@ -368,7 +368,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-07/chassi.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: O arquivo `chassi.py` define a função `obter_correlacao`, que preserva o cabeçalho `X-Correlation-ID` recebido
       ou gera um identificador novo. O gateway, o chassi e o sidecar do programa usam a mesma função.
     inicio: 19
@@ -544,7 +544,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-07/gateway.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: O método `_decidir` de `gateway.py` aplica as verificações de borda na ordem da tabela do material oficial.
       A rota desconhecida recebe `404`, a credencial recusada recebe `401` ou `403` e a cota esgotada recebe `429`.
     inicio: 77
@@ -573,7 +573,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-07/credenciais.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: A demonstração gera os próprios tokens com a função `emitir_jwt` de `credenciais.py`. Em produção, o JWT de
       acesso é emitido por um servidor de autorização que segue o OAuth 2.0 da RFC 6749.
     inicio: 52
@@ -639,7 +639,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-07/demo_local_da_politica.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: A pasta da ODA tem um único serviço de domínio, que é Elegibilidade. Para representar um segundo serviço da
       plataforma, o programa inicia o mesmo código de Elegibilidade com o chassi v2 e o nome `beneficios`, que aparece no
       campo `servico` do log como substituto desse segundo serviço.
@@ -684,7 +684,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-07/chassi.py
-    commit: 669d58e
+    commit: 8e8890b
     contexto: A função `com_chassi` de `chassi.py` envolve o tratamento da requisição do serviço e grava a linha de log conforme
       a versão do chassi. O gateway e o sidecar gravam o campo `correlacao` com código próprio.
     inicio: 37

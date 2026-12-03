@@ -29,9 +29,9 @@ def main() -> int:
     if shutil.which("code") is None:
         print("  [AVISO] Comando 'code' não encontrado. O VS Code pode estar instalado sem o atalho de terminal.")
     if shutil.which("docker") is not None:
-        print("  [OPCIONAL] Docker encontrado no PATH. A ODA 08 poderá ser executada de verdade.")
+        print("  [OPCIONAL] Docker encontrado no PATH. As ODAs 08 e 10 poderão ser executadas de verdade.")
     else:
-        print("  [OPCIONAL] Docker ausente. A ODA 08 exibirá a saída emulada. Veja docs/modulo-0/docker.md.")
+        print("  [OPCIONAL] Docker ausente. As ODAs 08 e 10 exibirão a saída emulada. Veja docs/modulo-0/docker.md.")
     if all(ok for ok, _ in resultados):
         print("\nAmbiente pronto.")
         return 0

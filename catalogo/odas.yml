@@ -1,11 +1,12 @@
 repositorios:
-  odas-arquitetura-software: {url: "https://github.com/aulas-marco/odas-arquitetura-software", commit: "669d58e"}
+  odas-arquitetura-software: {url: "https://github.com/aulas-marco/odas-arquitetura-software", commit: "8e8890b"}
 
 trilhas:
   - {numero: 1, titulo: "Visão geral de estilos arquiteturais (Módulo 1)"}
   - {numero: 2, titulo: "Arquitetura de APIs (Módulo 2)"}
   - {numero: 3, titulo: "Arquitetura de serviços (Módulo 3)"}
   - {numero: 4, titulo: "Governança de serviços (Módulo 4)"}
+  - {numero: 5, titulo: "Arquiteturas orientadas por eventos (Módulo 5)"}
 
 odas:
   - id: "01"
@@ -88,3 +89,23 @@ odas:
     objetivo: "Reconhecer, em execução real ou emulada, as políticas declaradas no Kong, a retirada de uma instância pela verificação de saúde passiva e o trace distribuído consultado no Jaeger."
     situacao: disponivel
     app: oda-08
+  - id: "09"
+    titulo: "Entrega repetida e consumidor idempotente"
+    trilha: 5
+    repositorio: odas-arquitetura-software
+    fontes: ["modulo-5-eventos/conceitos.md#particao-grupo-de-consumidores-e-atraso", "modulo-5-eventos/padroes-e-decisoes.md#reentrega-e-efeito-unico-em-codigo", "modulo-5-eventos/padroes-e-decisoes.md#desvio-para-a-dlq-e-atraso-do-grupo"]
+    minutos: 25
+    pre_requisitos: []
+    objetivo: "Reconhecer, em código executável, a partição escolhida pela chave, a leitura por grupos de consumidores, a entrega repetida depois de uma queda antes do commit e o efeito único do consumidor idempotente."
+    situacao: disponivel
+    app: oda-09
+  - id: "10"
+    titulo: "Kafka em execução"
+    trilha: 5
+    repositorio: odas-arquitetura-software
+    fontes: ["modulo-5-eventos/padroes-e-decisoes.md#particao-por-chave-e-grupos-no-kafka", "modulo-5-eventos/padroes-e-decisoes.md#reentrega-e-efeito-unico-em-codigo", "modulo-5-eventos/padroes-e-decisoes.md#desvio-para-a-dlq-e-atraso-do-grupo"]
+    minutos: 25
+    pre_requisitos: ["09"]
+    objetivo: "Reconhecer, em execução real ou emulada num broker Kafka, o roteamento por chave, o rebalanceamento de um grupo, a reentrega com consumidor idempotente, o atraso do grupo e o desvio para a dead-letter queue."
+    situacao: disponivel
+    app: oda-10

@@ -1,0 +1,761 @@
+id: '10'
+titulo: Kafka em execução
+abas:
+- id: objetivo
+  titulo: Objetivo
+  blocos:
+  - tipo: legenda
+    texto: Esta ODA executa um broker Apache Kafka com Docker e repete com a plataforma real os roteiros da ODA 09 sobre partição,
+      grupo de consumidores, reentrega e DLQ. A atividade dura 25 minutos, com 2 minutos nesta aba e 8 na aba Conceitos, 12
+      no Laboratório e 3 na Verificação.
+  - tipo: glossario
+    texto: Os termos abaixo aparecem nas abas desta ODA na ordem em que surgem. Cada aba repete a explicação do termo no primeiro
+      uso, porque o aluno pode abrir qualquer aba diretamente.
+    itens:
+    - termo: Resultados e Faturamento
+      definicao: Serviços da plataforma da rede hospitalar fictícia usada no curso, em que Resultados publica que o resultado
+        de um exame ficou disponível. Faturamento reage a esse evento registrando a cobrança administrativa do exame.
+      referencia:
+        rotulo: Material oficial · Exemplo arquitetural
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/exemplo-arquitetural/#contexto-e-fronteiras
+    - termo: Apache Kafka
+      definicao: Plataforma de mensageria que guarda as mensagens num log distribuído por um prazo configurado. Cada grupo
+        de consumidores guarda a própria posição de leitura sem apagar as mensagens lidas.
+      referencia:
+        rotulo: Material oficial · Tecnologias de mensageria
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#tecnologias-de-mensageria
+    - termo: Broker
+      definicao: Processo do Kafka que recebe as mensagens dos produtores, grava nas partições e as entrega aos consumidores.
+        Esta ODA usa um único broker.
+      referencia:
+        rotulo: Material oficial · Broker e mediator
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#broker-e-mediator
+    - termo: Modo KRaft
+      definicao: Modo em que o próprio Kafka coordena o cluster, sem o serviço externo ZooKeeper usado nas versões antigas.
+        O contêiner desta ODA é ao mesmo tempo broker e controlador.
+    - termo: Tópico, partição e offset
+      definicao: O tópico guarda os eventos em partições. O offset é o número de cada registro dentro da partição, contado
+        a partir de zero.
+      referencia:
+        rotulo: Material oficial · Partição, grupo de consumidores e atraso
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+    - termo: Grupo de consumidores e rebalanceamento
+      definicao: Um grupo de consumidores divide a leitura de um tópico entre os membros. O rebalanceamento é a redivisão
+        das partições que o coordenador do grupo faz quando um membro entra ou sai.
+      referencia:
+        rotulo: Material oficial · Partição, grupo de consumidores e atraso
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+    - termo: Commit
+      definicao: Confirmação do offset pela qual o consumidor informa ao broker que processou um registro. O registro sem
+        commit volta a ser entregue ao grupo.
+    - termo: Atraso do grupo
+      definicao: Diferença entre o fim do log de cada partição e o offset confirmado pelo grupo, somada nas partições. O termo
+        em inglês é *consumer lag*.
+    - termo: Dead-letter queue
+      definicao: Destino das mensagens que não puderam seguir o fluxo normal, guardadas com o motivo da falha. Nesta ODA a
+        DLQ é o tópico `hospital.resultados.v1.dlq`.
+      referencia:
+        rotulo: Material oficial · Dead-letter queue como registro de falhas
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas
+    - termo: confluent-kafka e librdkafka
+      definicao: A biblioteca `confluent-kafka` é o cliente Python do Kafka usado no script desta ODA. Ela se apoia na biblioteca
+        librdkafka, escrita em C.
+    - termo: Docker e contêiner
+      definicao: O Docker executa aplicações em contêineres, que são ambientes isolados com a aplicação e tudo de que ela
+        depende. O comando `docker compose` inicia e encerra os contêineres declarados no arquivo `compose.yml`.
+  - tipo: conceito
+    titulo: Caso hospitalar desta ODA
+    texto: Na plataforma da rede hospitalar fictícia usada no curso, o serviço Resultados publica o evento `ResultadoLaboratorialDisponibilizado.v1`
+      quando o resultado de um exame fica disponível. Nesta ODA o evento é gravado no tópico `hospital.resultados.v1` de um
+      broker Kafka real, com a chave `patient_id`. Os grupos de Faturamento e de Notificação leem o tópico. Faturamento registra
+      a cobrança do exame num banco SQLite com o mesmo consumidor idempotente da ODA 09.
+  - tipo: checklist
+    titulo: Ao concluir, você poderá
+    itens:
+    - Relacionar a chave `patient_id` à partição que o broker atribuiu a cada resultado.
+    - Descrever a redivisão das três partições quando o grupo passa de um para três membros.
+    - Explicar por que o broker entregou E-302 de novo depois da queda antes do commit.
+    - Calcular o atraso do grupo a partir do fim do log e do offset confirmado em cada partição.
+    - Ler na DLQ o motivo e a origem do evento que violou o contrato.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🧭 Como ter o código na sua máquina
+    texto: O código desta ODA está na pasta `codigo/oda-10/` do repositório `odas-arquitetura-software`, que quem concluiu
+      o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. O laboratório usa Docker para executar o broker
+      e o script, que roda num contêiner com a biblioteca do Kafka já instalada. A instalação do Docker é opcional e segue
+      a página de preparação do Docker do Módulo 0, porque o Laboratório também mostra a saída emulada de uma execução real
+      gravada em 03/12/2026. Os trechos exibidos nas abas vêm do commit `8e8890b`, que o botão Ver no GitHub de cada trecho
+      abre no navegador.
+    links:
+    - rotulo: 'Módulo 0: preparação do ambiente'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
+    - rotulo: 'Módulo 0: preparação do Docker'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/docker/
+    - rotulo: Pasta codigo/oda-10 no GitHub, commit 8e8890b
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b/codigo/oda-10
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do Módulo 5 cobertas por esta ODA. A página Padrões e decisões reproduz as seções
+      [2] a [7] da execução capturada em 03/12/2026.
+    links:
+    - rotulo: Material oficial · Tecnologias de mensageria
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#tecnologias-de-mensageria
+    - rotulo: Material oficial · Partição, grupo de consumidores e atraso
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+    - rotulo: Material oficial · Partição por chave e grupos no Kafka
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#particao-por-chave-e-grupos-no-kafka
+    - rotulo: Material oficial · Reentrega e efeito único em código
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#reentrega-e-efeito-unico-em-codigo
+    - rotulo: Material oficial · Desvio para a DLQ e atraso do grupo
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#desvio-para-a-dlq-e-atraso-do-grupo
+    - rotulo: Material oficial · Escolher entre RabbitMQ, Kafka, ActiveMQ e serviços gerenciados
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#escolher-entre-rabbitmq-kafka-activemq-e-servicos-gerenciados
+- id: conceitos
+  titulo: Conceitos
+  blocos:
+  - tipo: legenda
+    texto: Esta aba retoma os conceitos do Módulo 5 usados no laboratório e associa cada conceito a um trecho do código. A
+      saída de cada seção do script aparece no Laboratório.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📂 Onde está o código
+    texto: Os arquivos desta aba ficam em `codigo/oda-10/` no repositório `odas-arquitetura-software`. O botão Ver no GitHub
+      de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
+      localiza qualquer arquivo pelo caminho exibido no trecho.
+    links:
+    - rotulo: Pasta codigo/oda-10 no GitHub, commit 8e8890b
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/8e8890b/codigo/oda-10
+  - tipo: conceito
+    titulo: Percurso de um resultado pelo broker
+    texto: O script `verificar_kafka.py` roda no contêiner `cliente` e publica os eventos no broker pelo endereço `kafka:9092`
+      da rede interna do Compose. O broker grava cada evento numa das três partições do tópico `hospital.resultados.v1` e
+      confirma ao produtor a partição e o offset. Os consumidores dos grupos `faturamento` e `notificacao` leem as partições
+      e confirmam o offset depois de processar cada registro.
+  - tipo: diagrama
+    id: D-01
+    tipo_diagrama: Fluxo
+    titulo: Contêineres e tópicos da ODA 10
+    mermaid: "flowchart TB\n    C[\"contêiner cliente<br/>verificar_kafka.py\"] <-->|\"publica e consome<br/>chave patient_id\"\
+      | K\n    K[\"broker Kafka 4.2.2<br/>kafka:9092\"] --> T[\"hospital.resultados.v1<br/>3 partições\"]\n    K --> R[\"\
+      hospital.resultados.<br/>reentrega.v1<br/>1 partição\"]\n    K --> D[\"hospital.resultados.<br/>v1.dlq<br/>1 partição\"\
+      ]"
+  - tipo: conceito
+    titulo: Broker em modo KRaft
+    texto: O modo KRaft dispensa o serviço externo ZooKeeper, porque o próprio Kafka coordena o cluster. O contêiner desta
+      ODA acumula os papéis de broker e de controlador, com um único nó. Por isso os tópicos internos do Kafka, como o que
+      guarda os offsets confirmados dos grupos, ficam com uma réplica só. O material oficial lista retenção, partições, grupos
+      e replicação entre as decisões de quem opera o Kafka. No `compose.yml` desta ODA, os tópicos internos do Kafka têm fator
+      de replicação 1 e o tópico principal tem 3 partições.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-10/compose.yml
+    commit: 8e8890b
+    contexto: O arquivo `compose.yml` declara o broker e o contêiner cliente. O trecho configura o nó único em modo KRaft
+      e o endereço que o broker anuncia aos clientes.
+    inicio: 7
+    linhas:
+    - '      KAFKA_PROCESS_ROLES: broker,controller'
+    - '      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093'
+    - '      # Endereço que o broker informa aos clientes: o nome do serviço na rede do Compose.'
+    - '      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092'
+    - '      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER'
+    - '      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT'
+    - '      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093'
+    - '      # Um único broker: os tópicos internos não têm para onde replicar.'
+    - '      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1'
+    - '      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1'
+    - '      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1'
+    - '      # O primeiro rebalanceamento de um grupo começa sem a espera padrão de 3 s.'
+    - '      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0'
+    anotacoes:
+    - linha: 7
+      texto: O mesmo processo é broker e controlador.
+    - linha: 10
+      texto: Endereço que os clientes usam, com o nome do serviço na rede do Compose.
+    - linha: 15
+      texto: Os offsets dos grupos ficam com uma réplica, porque há um único broker.
+    - linha: 19
+      texto: O primeiro rebalanceamento começa sem espera.
+  - tipo: conceito
+    titulo: Chave e confirmação de entrega
+    texto: O produtor envia cada evento com a chave `patient_id`. O particionador padrão da librdkafka calcula o CRC32 da
+      chave e usa o resto da divisão pelo número de partições, o mesmo cálculo do tópico em memória da ODA 09. O broker confirma
+      a gravação por uma função de retorno que informa a partição e o offset. O cliente Java do Kafka usa o hash murmur2 e
+      pode escolher outra partição para a mesma chave.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-10/cliente/verificar_kafka.py
+    commit: 8e8890b
+    contexto: O arquivo `cliente/verificar_kafka.py` é o script do Laboratório. A função `publicar` envia um evento com a
+      chave e espera a confirmação do broker.
+    inicio: 39
+    linhas:
+    - 'def publicar(produtor, topico, chave, evento):'
+    - '    confirmacao = {}'
+    - ''
+    - '    def ao_entregar(erro, msg):'
+    - '        confirmacao.update(erro=erro, particao=msg.partition(), offset=msg.offset())'
+    - ''
+    - '    produtor.produce(topico, key=chave, value=json.dumps(evento), on_delivery=ao_entregar)'
+    - '    produtor.flush(10)'
+    - '    if confirmacao.get("erro") or not confirmacao:'
+    - '        raise SystemExit(f"falha ao publicar {evento[''event_id'']}: {confirmacao.get(''erro'')}")'
+    - '    return confirmacao["particao"], confirmacao["offset"]'
+    anotacoes:
+    - linha: 42
+      texto: Função chamada quando o broker confirma ou recusa a gravação.
+    - linha: 45
+      texto: A chave decide a partição.
+    - linha: 46
+      texto: Espera até 10 segundos pela confirmação.
+  - tipo: conceito
+    titulo: Commit manual
+    texto: O cliente do Kafka confirma os offsets automaticamente por padrão, em intervalos de tempo. Esta ODA desliga a confirmação
+      automática para que o código chame o commit depois de processar cada registro. Com essa escolha, a queda entre o efeito
+      e o commit faz o registro voltar ao grupo, que é a entrega pelo menos uma vez descrita no material oficial.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-10/cliente/verificar_kafka.py
+    commit: 8e8890b
+    contexto: Em `cliente/verificar_kafka.py`, a função `consumidor` cria cada consumidor com o grupo informado e a confirmação
+      automática desligada.
+    inicio: 33
+    linhas:
+    - 'def consumidor(grupo, **extra):'
+    - '    # Commit manual: o offset só avança quando o código chama commit().'
+    - '    return Consumer({**BASE, "group.id": grupo, "auto.offset.reset": "earliest",'
+    - '                     "enable.auto.commit": False, **extra})'
+    anotacoes:
+    - linha: 35
+      texto: O grupo guarda os offsets confirmados no broker.
+    - linha: 36
+      texto: Sem commit automático, o offset só avança quando o código confirma.
+  - tipo: conceito
+    titulo: Rebalanceamento
+    texto: Quando um membro entra no grupo ou sai dele, o coordenador do grupo refaz a divisão das partições. Durante essa
+      redivisão o grupo interrompe a leitura por alguns instantes. O script cria três membros do grupo `faturamento-escala`
+      em sequência e registra cada atribuição recebida pela função `on_assign`.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-10/cliente/verificar_kafka.py
+    commit: 8e8890b
+    contexto: Ainda em `cliente/verificar_kafka.py`, cada membro do grupo roda numa linha de execução própria e guarda a lista
+      de partições recebida a cada rebalanceamento.
+    inicio: 90
+    linhas:
+    - '    def run(self):'
+    - '        c = consumidor(self.grupo)'
+    - '        c.subscribe([TOPICO], on_assign=lambda _c, ps: self.atribuicoes.append(sorted(p.partition for p in ps)))'
+    - '        while not self.parar.is_set():'
+    - '            c.poll(0.2)'
+    - '        c.close()'
+    anotacoes:
+    - linha: 92
+      texto: Chamada pelo cliente a cada nova atribuição de partições.
+    - linha: 94
+      texto: O rebalanceamento só acontece enquanto o membro consulta o broker.
+    - linha: 95
+      texto: Ao fechar, o membro deixa o grupo e provoca novo rebalanceamento.
+  - tipo: conceito
+    titulo: Atraso do grupo
+    texto: O atraso do grupo é a diferença entre o fim do log de cada partição e o offset confirmado pelo grupo, somada nas
+      partições. O fim do log é o offset que o próximo registro gravado vai receber. O script lê os dois valores pelo cliente
+      do Kafka, sem consumir nenhum registro.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-10/cliente/verificar_kafka.py
+    commit: 8e8890b
+    contexto: Em `cliente/verificar_kafka.py`, a seção [6] consulta o offset confirmado do grupo `faturamento` e o fim do
+      log de cada partição.
+    inicio: 183
+    linhas:
+    - '    for tp in c.committed(particoes, timeout=10):'
+    - '        _, fim = c.get_watermark_offsets(tp, timeout=10)'
+    - '        total += fim - tp.offset'
+    - '        print(f"  partição {tp.partition}: fim do log {fim}, confirmado {tp.offset}, atraso {fim - tp.offset}")'
+    anotacoes:
+    - linha: 183
+      texto: Offsets confirmados pelo grupo, guardados no broker.
+    - linha: 184
+      texto: Primeiro offset disponível e fim do log da partição.
+  - tipo: conceito
+    titulo: Dead-letter queue no Kafka
+    texto: Na Oficina de ferramentas do Módulo 5, o RabbitMQ desvia a mensagem rejeitada para a exchange de dead-letter. Nesta
+      ODA, o próprio consumidor publica o registro recusado num tópico separado. O script copia o valor original e acrescenta
+      os cabeçalhos `motivo` e `origem`, que guardam o erro e a posição do registro no tópico de origem. Em seguida o consumidor
+      confirma o offset do registro recusado para que a partição de origem volte a avançar.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-10/cliente/verificar_kafka.py
+    commit: 8e8890b
+    contexto: Em `cliente/verificar_kafka.py`, a seção [7] publica no tópico `hospital.resultados.v1.dlq` o evento recusado
+      pelo contrato.
+    inicio: 198
+    linhas:
+    - '        except ContratoInvalido as erro:'
+    - '            produtor.produce(TOPICO_DLQ, key=msg.key(), value=msg.value(),'
+    - '                             headers={"motivo": str(erro), "origem": f"{TOPICO}/{msg.partition()}/{msg.offset()}"})'
+    anotacoes:
+    - linha: 199
+      texto: Tópico de destino das mensagens recusadas.
+    - linha: 200
+      texto: Motivo da recusa e posição de origem do registro.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções usadas nesta aba.
+    links:
+    - rotulo: Material oficial · Tecnologias de mensageria
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#tecnologias-de-mensageria
+    - rotulo: Material oficial · Fila, tópico e log distribuído
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#fila-topico-e-log-distribuido
+    - rotulo: Material oficial · Partição, grupo de consumidores e atraso
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+    - rotulo: Material oficial · Entrega pelo menos uma vez e idempotência
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#entrega-pelo-menos-uma-vez-e-idempotencia
+    - rotulo: Material oficial · Dead-letter queue como registro de falhas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas
+    - rotulo: Material oficial · Escolher entre RabbitMQ, Kafka, ActiveMQ e serviços gerenciados
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#escolher-entre-rabbitmq-kafka-activemq-e-servicos-gerenciados
+- id: laboratorio
+  titulo: Laboratório
+  blocos:
+  - tipo: legenda
+    texto: O Laboratório executa o broker Kafka com Docker ou percorre a saída emulada de uma execução real do mesmo roteiro.
+      Nenhum arquivo precisa ser alterado durante os 12 minutos previstos para a aba.
+  - tipo: glossario
+    titulo: 📘 Conceitos usados nesta aba
+    texto: Os termos técnicos desta aba estão explicados abaixo na ordem em que aparecem.
+    itens:
+    - termo: Terminal
+      definicao: Programa em que se digitam comandos de texto, chamado PowerShell no Windows e Terminal no macOS e no Linux.
+        O VS Code abre um terminal integrado pelo menu Terminal › Novo Terminal.
+    - termo: Docker e contêiner
+      definicao: O Docker executa aplicações em contêineres isolados. O comando `docker compose` inicia e encerra de uma vez
+        os contêineres declarados no `compose.yml`.
+    - termo: Saída emulada
+      definicao: Saída gravada numa execução real em 03/12/2026 e reproduzida pelos terminais desta aba. Um aviso acima de
+        cada terminal informa a data e o ambiente da gravação.
+    - termo: Broker
+      definicao: Processo do Kafka que grava as mensagens nas partições e as entrega aos consumidores.
+    - termo: Partição e offset
+      definicao: O offset é o número do registro dentro da partição, que é uma das sequências em que o tópico se divide.
+    - termo: Grupo de consumidores
+      definicao: Conjunto de membros que dividem a leitura de um tópico, com offsets confirmados próprios.
+    - termo: Commit
+      definicao: Confirmação do offset que impede a nova entrega do registro ao mesmo grupo.
+    - termo: Atraso do grupo
+      definicao: Registros gravados que o grupo ainda não confirmou, somados nas partições.
+    - termo: DLQ
+      definicao: Sigla de *dead-letter queue*. Nesta ODA é o tópico `hospital.resultados.v1.dlq`.
+  - tipo: faixa
+    estilo: objetivo
+    problema: Resultados publica no Kafka um evento por exame disponível, a partir do qual Faturamento precisa cobrar cada
+      exame uma única vez. O grupo de Faturamento pode ganhar membros, perder um processo antes do commit ou receber um evento
+      fora do contrato.
+    impacto: Uma chave mal escolhida espalharia os resultados de um paciente por várias partições e perderia a ordem entre
+      eles. Sem idempotência, a reentrega de um evento geraria uma segunda cobrança do mesmo exame para o plano de saúde.
+      Sem DLQ, o evento inválido reteria a partição e o atraso do grupo cresceria.
+    mecanismo: O Docker Compose inicia um broker Kafka 4.2.2 em modo KRaft. O comando `docker compose run --rm cliente` executa
+      o script `verificar_kafka.py`, que imprime sete seções numeradas.
+    comprovacao: 'Cada paciente usa uma única partição e cada grupo lê os seis eventos. Com três membros, cada partição fica
+      com um membro. O consumidor idempotente termina com uma cobrança de E-302 e o evento E-109 chega à DLQ com o motivo
+      `campo desconhecido: result_status`.'
+  - tipo: faixa
+    estilo: dica
+    titulo: 🐳 Execução com Docker ou saída emulada
+    texto: Com Docker instalado, os comandos dos passos são digitados no terminal do computador e a saída obtida pode ser
+      comparada com a dos terminais emulados. Sem Docker, os botões dos terminais emulados exibem a saída gravada numa execução
+      real em 03/12/2026, com o mesmo roteiro e na mesma ordem. O script roda dentro do contêiner `cliente`, de modo que o
+      computador dispensa o Python e a biblioteca do Kafka.
+    links:
+    - rotulo: 'Módulo 0: preparação do Docker'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/docker/
+  - tipo: passos
+    itens:
+    - titulo: Abrir o terminal na pasta da ODA
+      texto: No VS Code, abra a pasta `odas-arquitetura-software` pelo menu Arquivo › Abrir Pasta e abra um terminal pelo
+        menu Terminal › Novo Terminal. Em seguida, atualize o repositório e entre na pasta da ODA.
+      editor:
+        rotulo: terminal
+        linhas:
+        - git pull
+        - cd codigo/oda-10
+  - tipo: passos
+    itens:
+    - titulo: Iniciar o broker
+      texto: O comando abaixo inicia o contêiner do Kafka em segundo plano e espera até que ele passe na verificação de saúde
+        declarada no `compose.yml`.
+      editor:
+        rotulo: terminal
+        linhas:
+        - docker compose up -d --wait
+  - tipo: terminal
+    titulo: terminal emulado · pasta codigo/oda-10
+    captura:
+      data: 03/12/2026
+      ambiente: Docker 29.5.3 com Colima, Apache Kafka 4.2.2
+    comandos:
+    - entrada: docker compose up -d --wait
+      saida: " Network oda-10_eventos-net Creating \n Network oda-10_eventos-net Created \n Container oda-10-kafka-1 Creating\
+        \ \n Container oda-10-kafka-1 Created \n Container oda-10-kafka-1 Starting \n Container oda-10-kafka-1 Started \n\
+        \ Container oda-10-kafka-1 Waiting \n Container oda-10-kafka-1 Healthy "
+      origem: capturado
+      dica: Inicia o broker e espera a verificação de saúde.
+    cenarios:
+    - rotulo: Executar docker compose up -d --wait
+      comando: docker compose up -d --wait
+  - tipo: passos
+    itens:
+    - titulo: Conferir o contêiner
+      texto: O comando abaixo lista o contêiner do broker com o estado e as portas.
+      editor:
+        rotulo: terminal
+        linhas:
+        - docker compose ps
+  - tipo: terminal
+    titulo: terminal emulado · pasta codigo/oda-10
+    captura:
+      data: 03/12/2026
+      ambiente: Docker 29.5.3 com Colima, Apache Kafka 4.2.2
+    comandos:
+    - entrada: docker compose ps
+      saida: 'NAME             IMAGE                COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+
+        oda-10-kafka-1   apache/kafka:4.2.2   "/__cacert_entrypoin…"   kafka     6 seconds ago   Up 6 seconds (healthy)   9092/tcp'
+      origem: capturado
+      dica: Lista o contêiner do broker.
+    cenarios:
+    - rotulo: Executar docker compose ps
+      comando: docker compose ps
+  - tipo: faixa
+    estilo: dica
+    texto: A coluna PORTS mostra só `9092/tcp`, sem endereço do computador. O broker aceita conexões apenas da rede interna
+      do Compose, onde o contêiner `cliente` o encontra pelo nome `kafka`.
+  - tipo: passos
+    itens:
+    - titulo: Executar as verificações
+      texto: O comando abaixo constrói a imagem do cliente na primeira vez, inicia o contêiner e executa `verificar_kafka.py`,
+        que imprime sete seções numeradas.
+      editor:
+        rotulo: terminal
+        linhas:
+        - docker compose run --rm cliente
+  - tipo: terminal
+    titulo: terminal emulado · pasta codigo/oda-10
+    captura:
+      data: 03/12/2026
+      ambiente: Docker 29.5.3 com Colima, Apache Kafka 4.2.2
+    comandos:
+    - entrada: docker compose run --rm cliente
+      saida: " Container oda-10-kafka-1 Running \n Container oda-10-kafka-1 Waiting \n Container oda-10-kafka-1 Healthy \n\
+        \ Container oda-10-cliente-run-d1f7a50fa41c Creating \n Container oda-10-cliente-run-d1f7a50fa41c Created \n\n[1]\
+        \ Tópicos criados no broker\n  hospital.resultados.v1: partições [0, 1, 2], réplicas por partição 1\n  hospital.resultados.reentrega.v1:\
+        \ partições [0], réplicas por partição 1\n  hospital.resultados.v1.dlq: partições [0], réplicas por partição 1\n\n\
+        [2] Roteamento por chave, chave = patient_id\n  evt-001  E-101  chave P-01  -> partição 0, offset 0\n  evt-002  E-102\
+        \  chave P-02  -> partição 2, offset 0\n  evt-003  E-103  chave P-01  -> partição 0, offset 1\n  evt-004  E-104  chave\
+        \ P-03  -> partição 1, offset 0\n  evt-005  E-105  chave P-02  -> partição 2, offset 1\n  evt-006  E-106  chave P-01\
+        \  -> partição 0, offset 2\n  P-01: partições usadas [0]\n  P-02: partições usadas [2]\n  P-03: partições usadas [1]\n\
+        \n[3] Dois grupos diferentes leem o tópico inteiro\n  grupo faturamento  leu 6 eventos, offset confirmado por partição:\
+        \ 0 -> 3, 1 -> 1, 2 -> 2\n  grupo notificacao  leu 6 eventos, offset confirmado por partição: 0 -> 3, 1 -> 1, 2 ->\
+        \ 2\n\n[4] Rebalanceamento no grupo faturamento-escala, de 1 para 3 membros\n  entra m1: m1 [0, 1, 2]\n  entra m2:\
+        \ m1 [0, 1], m2 [2]\n  entra m3: m1 [1], m2 [2], m3 [0]\n\n[5] Falha antes do commit e reentrega\n  FaturamentoIngenuo,\
+        \ grupo faturamento-ingenuo\n    offset 0  E-301  cobrança registrada\n    offset 1  E-302  cobrança registrada\n\
+        \    ✗ o consumidor encerra depois da cobrança e antes do commit\n    novo consumidor no mesmo grupo\n    offset 1\
+        \  E-302  cobrança registrada\n    offset 2  E-303  cobrança registrada\n    cobranças de E-302 no banco: 2\n  FaturamentoIdempotente,\
+        \ grupo faturamento-idempotente\n    offset 0  E-301  cobrança registrada\n    offset 1  E-302  cobrança registrada\n\
+        \    ✗ o consumidor encerra depois da cobrança e antes do commit\n    novo consumidor no mesmo grupo\n    offset 1\
+        \  E-302  duplicata reconhecida, nenhuma cobrança nova\n    offset 2  E-303  cobrança registrada\n    cobranças de\
+        \ E-302 no banco: 1\n\n[6] Atraso do grupo faturamento depois de três publicações novas\n  partição 0: fim do log\
+        \ 4, confirmado 3, atraso 1\n  partição 1: fim do log 2, confirmado 1, atraso 1\n  partição 2: fim do log 3, confirmado\
+        \ 2, atraso 1\n  atraso total do grupo: 3\n\n[7] Evento fora do contrato enviado à dead-letter queue\n  partição 0,\
+        \ offset 3  E-109  enviado à DLQ: campo desconhecido: result_status\n  partição 1, offset 1  E-108  cobrança registrada\n\
+        \  partição 2, offset 2  E-107  cobrança registrada\n  na DLQ: evt-009, origem hospital.resultados.v1/0/3, motivo\
+        \ \"campo desconhecido: result_status\""
+      origem: capturado
+      dica: Executa as sete verificações no broker.
+    cenarios:
+    - rotulo: Executar docker compose run --rm cliente
+      comando: docker compose run --rm cliente
+  - tipo: conceito
+    titulo: Tópicos e chave nas seções 1 e 2
+    texto: A seção [1] cria três tópicos e lista as partições de cada um, todas com uma réplica porque há um único broker.
+      A seção [2] publica seis resultados com a chave `patient_id`. O broker gravou os três resultados de P-01 na partição
+      0, nos offsets 0, 1 e 2. P-02 ficou na partição 2 e P-03 na partição 1, as mesmas partições do tópico em memória da
+      ODA 09.
+  - tipo: conceito
+    titulo: Grupos e rebalanceamento nas seções 3 e 4
+    texto: Na seção [3], os grupos `faturamento` e `notificacao` leram os seis eventos cada um. O offset confirmado da partição
+      0 ficou em 3 nos dois grupos, porque essa partição guarda os três resultados de P-01. Na seção [4], o membro m1 recebeu
+      as três partições. Cada entrada seguinte provocou um rebalanceamento que redividiu as partições entre os membros. Com
+      três membros, m1 ficou com a partição 1, m2 com a partição 2 e m3 com a partição 0.
+  - tipo: faixa
+    estilo: quebra
+    texto: A divisão final da seção [4] muda de uma execução para outra. Numa segunda gravação do mesmo dia, m1 terminou com
+      a partição 2, m2 com a partição 0 e m3 com a partição 1. Nas duas gravações, cada uma das 3 partições ficou com um único
+      membro do grupo.
+  - tipo: conceito
+    titulo: Reentrega e idempotência na seção 5
+    texto: A seção [5] publica três resultados do paciente P-04 num tópico de uma única partição e consome o tópico duas vezes
+      com o mesmo grupo. O primeiro consumidor registra a cobrança de E-302 e encerra sem commit, de modo que o novo consumidor
+      recebe E-302 outra vez a partir do offset 1. O consumidor ingênuo termina com duas cobranças de E-302, enquanto o idempotente
+      reconhece o `event_id` em `processed_events` e termina com uma cobrança de E-302.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-10/cliente/verificar_kafka.py
+    commit: 8e8890b
+    contexto: Em `cliente/verificar_kafka.py`, a função `processar` da seção [5] registra a cobrança e simula a queda depois
+      do efeito em E-302.
+    inicio: 159
+    linhas:
+    - '        def processar(msg, cair_em=None):'
+    - '            evento = json.loads(msg.value())'
+    - '            efeito = faturamento.processar(evento)'
+    - '            print(f"    offset {msg.offset()}  {evento[''exam_id'']}  {efeito}")'
+    - '            if evento["exam_id"] == cair_em:'
+    - '                print("    ✗ o consumidor encerra depois da cobrança e antes do commit")'
+    - '                return "cair"'
+    - '            return None'
+    anotacoes:
+    - linha: 161
+      texto: Mesmo consumidor de Faturamento da ODA 09.
+    - linha: 165
+      texto: A leitura termina sem chamar o commit deste registro.
+  - tipo: conceito
+    titulo: Atraso e DLQ nas seções 6 e 7
+    texto: A seção [6] publica três eventos novos, um em cada partição, o que leva o atraso do grupo `faturamento` a três
+      registros. O evento E-109 traz o campo `result_status`, que o contrato v1 não declara. Na seção [7], o consumidor cobra
+      E-107 e E-108 e publica E-109 na DLQ com a origem `hospital.resultados.v1/0/3`.
+  - tipo: passos
+    itens:
+    - titulo: Repetir o script sem reiniciar o broker
+      texto: O script cria os tópicos a cada execução. Repetido com o broker ainda em execução, ele encontra os tópicos da
+        rodada anterior e encerra com uma orientação.
+      editor:
+        rotulo: terminal
+        linhas:
+        - docker compose run --rm cliente
+  - tipo: terminal
+    titulo: terminal emulado · pasta codigo/oda-10
+    captura:
+      data: 03/12/2026
+      ambiente: Docker 29.5.3 com Colima, Apache Kafka 4.2.2
+    comandos:
+    - entrada: docker compose run --rm cliente
+      saida: " Container oda-10-kafka-1 Running \n Container oda-10-kafka-1 Waiting \n Container oda-10-kafka-1 Healthy \n\
+        \ Container oda-10-cliente-run-3976c7322be1 Creating \n Container oda-10-cliente-run-3976c7322be1 Created \n\n[1]\
+        \ Tópicos criados no broker\no tópico hospital.resultados.v1 já existe (TOPIC_ALREADY_EXISTS). Execute docker compose\
+        \ down e docker compose up -d antes de repetir."
+      origem: capturado
+      dica: Mostra a mensagem do script quando os tópicos já existem.
+    cenarios:
+    - rotulo: Executar docker compose run --rm cliente
+      comando: docker compose run --rm cliente
+  - tipo: passos
+    itens:
+    - titulo: Encerrar o laboratório
+      texto: O comando abaixo para e remove o contêiner do broker e a rede do Compose. Os tópicos e os offsets ficam dentro
+        do contêiner e são apagados com ele.
+      editor:
+        rotulo: terminal
+        linhas:
+        - docker compose down
+  - tipo: terminal
+    titulo: terminal emulado · pasta codigo/oda-10
+    captura:
+      data: 03/12/2026
+      ambiente: Docker 29.5.3 com Colima, Apache Kafka 4.2.2
+    comandos:
+    - entrada: docker compose down
+      saida: " Container oda-10-kafka-1 Stopping \n Container oda-10-kafka-1 Stopped \n Container oda-10-kafka-1 Removing\
+        \ \n Container oda-10-kafka-1 Removed \n Network oda-10_eventos-net Removing \n Network oda-10_eventos-net Removed "
+      origem: capturado
+      dica: Para e remove o broker e a rede.
+    cenarios:
+    - rotulo: Executar docker compose down
+      comando: docker compose down
+  - tipo: faixa
+    estilo: erro
+    sintoma: O terminal mostra `Cannot connect to the Docker daemon` ou `error during connect` ao executar `docker compose`.
+    causa: O serviço em segundo plano do Docker está parado porque o Docker Desktop não foi aberto ou o Colima não foi iniciado.
+    correcao: Abra o Docker Desktop ou execute `colima start` e repita o comando, conforme a página de preparação do Docker
+      do Módulo 0.
+  - tipo: faixa
+    estilo: erro
+    sintoma: O script encerra com a mensagem `o tópico hospital.resultados.v1 já existe`.
+    causa: O broker ainda guarda os tópicos de uma execução anterior do script.
+    correcao: Execute `docker compose down` e `docker compose up -d --wait` antes de repetir o script.
+  - tipo: faixa
+    estilo: erro
+    sintoma: O script encerra com `tempo esgotado esperando o rebalanceamento`.
+    causa: O computador demorou mais de 30 segundos para concluir um rebalanceamento, situação comum com pouca memória livre
+      para o Docker.
+    correcao: Feche outros contêineres, reinicie o broker com `docker compose down` e `docker compose up -d --wait` e execute
+      o script de novo.
+  - tipo: checklist
+    titulo: Checklist final
+    itens:
+    - A seção [2] mostrou cada paciente numa única partição.
+    - Os grupos `faturamento` e `notificacao` leram seis eventos cada um na seção [3].
+    - Com três membros, cada partição ficou com um único membro na seção [4].
+    - O consumidor idempotente terminou com uma cobrança de E-302 na seção [5].
+    - O atraso total do grupo chegou a três na seção [6].
+    - O evento E-109 chegou à DLQ com o motivo e a origem na seção [7].
+    - O laboratório foi encerrado com `docker compose down`.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: As seções com código da página Padrões e decisões trazem as seções [2] a [7] da execução capturada em 03/12/2026.
+    links:
+    - rotulo: Material oficial · Partição por chave e grupos no Kafka
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#particao-por-chave-e-grupos-no-kafka
+    - rotulo: Material oficial · Reentrega e efeito único em código
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#reentrega-e-efeito-unico-em-codigo
+    - rotulo: Material oficial · Desvio para a DLQ e atraso do grupo
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#desvio-para-a-dlq-e-atraso-do-grupo
+    - rotulo: Material oficial · Partição, grupo de consumidores e atraso
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+- id: verificacao
+  titulo: Verificação
+  blocos:
+  - tipo: legenda
+    texto: As perguntas abaixo tratam do conteúdo do Módulo 5 do material oficial. Cada alternativa exibe uma explicação depois
+      da escolha.
+  - tipo: quiz
+    perguntas:
+    - enunciado: Segundo o material oficial, quando o Kafka é uma alternativa adequada?
+      alternativas:
+      - texto: Quando retenção, releitura, leitura por vários grupos e particionamento do fluxo são requisitos centrais.
+        correta: true
+        explicacao: O material associa o Kafka a esses requisitos e lembra o custo operacional que eles trazem.
+      - texto: Quando o centro do problema é rotear unidades de trabalho com confirmação por mensagem.
+        correta: false
+        explicacao: Esse é o caso descrito para o RabbitMQ.
+      - texto: Sempre que o volume de mensagens for alto.
+        correta: false
+        explicacao: O material recusa a comparação de taxa isolada como critério de decisão.
+    - enunciado: Segundo o material oficial, qual é o modelo de leitura do Kafka?
+      alternativas:
+      - texto: Não destrutivo, com offset por consumidor e releitura possível.
+        correta: true
+        explicacao: Ler não apaga a mensagem, que fica guardada pelo prazo de retenção.
+      - texto: Destrutivo, em que a confirmação remove a mensagem.
+        correta: false
+        explicacao: Esse é o modelo de leitura do RabbitMQ.
+      - texto: Destrutivo, com tópico durável opcional.
+        correta: false
+        explicacao: Essa descrição corresponde ao ActiveMQ.
+    - enunciado: Segundo o material oficial, qual é a unidade de paralelismo no Kafka?
+      alternativas:
+      - texto: A partição, lida por um único consumidor dentro do grupo.
+        correta: true
+        explicacao: O número de partições limita os membros ativos do grupo.
+      - texto: A fila, com vários consumidores competindo.
+        correta: false
+        explicacao: Essa é a unidade de paralelismo do RabbitMQ.
+      - texto: O tópico, lido inteiro por cada membro do grupo.
+        correta: false
+        explicacao: Cada membro do grupo lê só as partições atribuídas a ele.
+    - enunciado: Segundo o material oficial, o que é o rebalanceamento de um grupo de consumidores?
+      alternativas:
+      - texto: A redivisão das partições entre os membros quando um membro entra ou sai.
+        correta: true
+        explicacao: Durante o rebalanceamento o grupo interrompe a leitura por alguns instantes.
+      - texto: A cópia das partições para outro broker do cluster.
+        correta: false
+        explicacao: Essa cópia é a replicação, que não depende dos grupos.
+      - texto: A releitura do tópico desde o primeiro offset.
+        correta: false
+        explicacao: A partição que muda de dono é lida a partir do último offset confirmado.
+    - enunciado: Segundo o material oficial, qual é o offset confirmado de uma partição?
+      alternativas:
+      - texto: O offset do próximo registro a ler naquela partição.
+        correta: true
+        explicacao: O consumidor declara com o commit que terminou o registro anterior.
+      - texto: O offset do último registro gravado pelo produtor.
+        correta: false
+        explicacao: Esse valor corresponde ao fim do log da partição.
+      - texto: O número de registros que o grupo ainda não leu.
+        correta: false
+        explicacao: Essa quantidade é o atraso do grupo.
+    - enunciado: Segundo o material oficial, o que indica um atraso do grupo que cresce?
+      alternativas:
+      - texto: Que o grupo consome mais devagar do que o produtor publica ou que um registro está retido numa partição.
+        correta: true
+        explicacao: No caso hospitalar, o atraso de Faturamento conta os resultados que ainda não geraram cobrança.
+      - texto: Que o broker perdeu mensagens gravadas.
+        correta: false
+        explicacao: O atraso compara o fim do log com o offset confirmado e não mede perda.
+      - texto: Que o tópico precisa de menos partições.
+        correta: false
+        explicacao: Menos partições reduziriam o paralelismo do grupo.
+    - enunciado: Segundo o material oficial, quando uma falha deve receber nova tentativa com limite?
+      alternativas:
+      - texto: Quando a falha é temporária, como um serviço indisponível.
+        correta: true
+        explicacao: Atingido o limite, a mensagem segue para a fila de erros.
+      - texto: Quando falta um campo obrigatório no evento.
+        correta: false
+        explicacao: Essa falha é permanente e vai direto à fila de erros.
+      - texto: Sempre, até que a mensagem seja aceita.
+        correta: false
+        explicacao: Repetir sem limite retém a mensagem e as que vêm depois dela.
+    - enunciado: Segundo o material oficial, que problema o padrão outbox resolve?
+      alternativas:
+      - texto: A dupla escrita entre a transação de domínio e a publicação do evento.
+        correta: true
+        explicacao: A mudança e a intenção de publicação são gravadas na mesma transação local.
+      - texto: A entrega repetida da mesma mensagem ao consumidor.
+        correta: false
+        explicacao: A repetição continua possível, por isso o destinatário usa inbox ou deduplicação.
+      - texto: A ordem global entre partições diferentes.
+        correta: false
+        explicacao: A outbox trata da fronteira de escrita da origem.
+    - enunciado: Segundo o material oficial, onde pesa o custo operacional do Kafka?
+      alternativas:
+      - texto: Em partições, réplicas e retenção em disco.
+        correta: true
+        explicacao: A equipe passa a operar retenção, partições e a proteção dos dados guardados.
+      - texto: Em exchanges, bindings e política de DLQ.
+        correta: false
+        explicacao: Esses itens pesam na operação do RabbitMQ.
+      - texto: Na escolha de variante e persistência.
+        correta: false
+        explicacao: Essa escolha pesa na operação do ActiveMQ.
+    - enunciado: Segundo o material oficial, o que os mecanismos de idempotência e transações do Kafka deixam em aberto?
+      alternativas:
+      - texto: Os efeitos externos, que ainda exigem desenho ponta a ponta.
+        correta: true
+        explicacao: As garantias valem em escopos definidos e não alcançam sistemas fora do broker.
+      - texto: A ordem dentro de uma partição.
+        correta: false
+        explicacao: A ordem dentro da partição é garantida pelo próprio log.
+      - texto: A releitura de mensagens dentro do prazo de retenção.
+        correta: false
+        explicacao: A releitura é uma capacidade nativa do log distribuído.
+  - tipo: resumo
+  - tipo: checklist
+    titulo: Para revisar depois da aula
+    itens:
+    - Comparar a saída com Docker com as seções [2] a [7] reproduzidas na página Padrões e decisões.
+    - Reler a tabela que compara RabbitMQ, Kafka e ActiveMQ na página Padrões e decisões.
+    - Reler a seção Outbox, inbox e fronteiras de escrita antes do exercício de mecanismo de entrega.
+    - Responder ao checklist de decisão do módulo para o tópico `hospital.resultados.v1`.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do material oficial cobertas pelas perguntas.
+    links:
+    - rotulo: Material oficial · Escolher entre RabbitMQ, Kafka, ActiveMQ e serviços gerenciados
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#escolher-entre-rabbitmq-kafka-activemq-e-servicos-gerenciados
+    - rotulo: Material oficial · Tecnologias de mensageria
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#tecnologias-de-mensageria
+    - rotulo: Material oficial · Partição, grupo de consumidores e atraso
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#particao-grupo-de-consumidores-e-atraso
+    - rotulo: Material oficial · Dead-letter queue como registro de falhas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas
+    - rotulo: Material oficial · Outbox, inbox e fronteiras de escrita
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#outbox-inbox-e-fronteiras-de-escrita
+    - rotulo: Material oficial · Checklist de decisão
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#checklist-de-decisao

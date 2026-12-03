@@ -1,16 +1,18 @@
-# Preparação do Docker (opcional, para a ODA 08)
+# Preparação do Docker (opcional, para as ODAs 08 e 10)
 
-Esta página descreve a instalação do Docker, um programa que executa aplicações em contêineres. Um contêiner é um ambiente isolado que reúne uma aplicação e tudo de que ela depende para funcionar da mesma forma em qualquer computador. A ODA 08 usa três serviços em contêineres, descritos na tabela abaixo.
+Esta página descreve a instalação do Docker, um programa que executa aplicações em contêineres. Um contêiner é um ambiente isolado que reúne uma aplicação e tudo de que ela depende para funcionar da mesma forma em qualquer computador. As ODAs 08 e 10 usam os serviços em contêineres descritos na tabela abaixo.
 
-| Serviço | Função na ODA 08 |
-| --- | --- |
-| Kong | Recebe as requisições na borda do sistema |
-| OTel Collector | Coleta os dados de rastreamento gerados pelos serviços |
-| Jaeger | Exibe os rastros coletados numa página web |
+| ODA | Serviço | Função |
+| --- | --- | --- |
+| 08 | Kong | Recebe as requisições na borda do sistema |
+| 08 | OTel Collector | Coleta os dados de rastreamento gerados pelos serviços |
+| 08 | Jaeger | Exibe os rastros coletados numa página web |
+| 10 | Apache Kafka | Grava os eventos nas partições dos tópicos e os entrega aos grupos de consumidores |
+| 10 | Cliente | Executa o script de verificação com a biblioteca do Kafka já instalada |
 
 ## Por que a instalação é opcional
 
-O terminal simulado da ODA 08 contém a saída gravada de uma execução real. Um aviso acima do terminal informa a data e o ambiente dessa gravação. Um aluno sem Docker percorre o laboratório inteiro com essa saída emulada. Um aluno com Docker executa os comandos de verdade e compara o resultado com o que a ODA mostra. Os dois caminhos cobrem os mesmos objetivos de aprendizagem, embora só o segundo inclua a experiência de operar os serviços.
+Os terminais simulados das ODAs 08 e 10 contêm a saída gravada de uma execução real. Um aviso acima do terminal informa a data e o ambiente dessa gravação. Um aluno sem Docker percorre o laboratório inteiro com essa saída emulada. Um aluno com Docker executa os comandos de verdade e compara o resultado com o que a ODA mostra. Os dois caminhos cobrem os mesmos objetivos de aprendizagem, embora só o segundo inclua a experiência de operar os serviços.
 
 A instalação ocupa alguns gigabytes de disco e exige pelo menos 4 GB de memória livre para os contêineres. Computadores com recursos limitados ou com restrições de instalação impostas pela empresa ou pela instituição podem seguir pelo caminho emulado sem prejuízo.
 
@@ -67,17 +69,21 @@ Os dois primeiros exibem as versões instaladas, como `Docker version 29.5.2`, s
 
 ## 3. Baixar as imagens antes da aula
 
-Uma imagem é o pacote que contém os arquivos de um serviço. O Docker precisa baixá-la antes da primeira execução. As imagens da ODA 08 somam algumas centenas de megabytes, volume que não cabe nos 12 minutos reservados ao laboratório, principalmente em redes compartilhadas. Por isso o download deve ser feito antes da aula, com o comando abaixo, executado na raiz do repositório clonado conforme a [preparação do ambiente](index.md).
+Uma imagem é o pacote que contém os arquivos de um serviço. O Docker precisa baixá-la antes da primeira execução. As imagens de cada ODA somam algumas centenas de megabytes, volume que não cabe nos 12 minutos reservados ao laboratório em redes compartilhadas. Por isso o download deve ser feito antes da aula com os comandos abaixo, executados na raiz do repositório clonado conforme a [preparação do ambiente](index.md).
 
 ```bash
+# ODA 08
 docker compose -f codigo/oda-08/compose.yml pull
+# ODA 10: baixa o Kafka e constrói a imagem do cliente
+docker compose -f codigo/oda-10/compose.yml pull kafka
+docker compose -f codigo/oda-10/compose.yml --profile cliente build
 ```
 
-O comando termina quando todas as imagens aparecem como `Pulled`. Ele pode ser repetido a qualquer momento porque só baixa o que mudou.
+O comando `pull` termina quando todas as imagens aparecem como `Pulled`, e o `build` termina com a linha `Built` da imagem do cliente. Os comandos podem ser repetidos a qualquer momento porque só baixam o que mudou.
 
 ## 4. Portas usadas pelos serviços
 
-Uma porta é o número que identifica o ponto de entrada de um serviço no computador, sendo que dois programas não podem usar a mesma porta ao mesmo tempo. A ODA 08 usa as portas da tabela abaixo.
+Uma porta é o número que identifica o ponto de entrada de um serviço no computador, sendo que dois programas não podem usar a mesma porta ao mesmo tempo. A ODA 08 usa as portas da tabela abaixo. A ODA 10 não publica portas no computador, porque o cliente alcança o Kafka pela rede interna do Compose.
 
 | Porta | Serviço | Para que serve na ODA |
 | --- | --- | --- |
