@@ -180,7 +180,7 @@ abas:
   - tipo: conceito
     titulo: Gateway como borda técnica
     texto: Um *API gateway* é o serviço que recebe as chamadas externas e aplica controles comuns a várias rotas antes de
-      encaminhá-las aos serviços internos. Segundo o material oficial, uma regra é candidata ao *gateway* quando independe
+      encaminhá-las aos serviços internos. Uma regra é candidata ao *gateway* quando independe
       do recurso consultado, como a recusa de chamadas sem credencial. A regra de que um beneficiário com plano vencido não
       é elegível depende da situação do plano e por isso pertence a Elegibilidade. O Kong devolve ao consumidor o status e
       o corpo recebidos do serviço sem interpretar o motivo `plano_vencido`.
@@ -204,7 +204,7 @@ abas:
     texto: No modo DB-less o Kong dispensa o banco de dados de configuração e lê rotas, consumidores e *plugins* do arquivo
       declarativo `kong.yml`. Um *plugin* é o módulo do Kong que aplica uma política à rota, como a autenticação por chave
       ou a cota de chamadas. O arquivo é a fonte de verdade da política de borda e passa pela mesma revisão que os demais
-      artefatos do repositório. Segundo o material oficial, a consequência aceita dessa escolha é reconstruir e reiniciar
+      artefatos do repositório. A consequência aceita dessa escolha é reconstruir e reiniciar
       o contêiner do Kong depois de cada alteração no `kong.yml`.
   - tipo: editor
     rotulo: arquivo
@@ -227,7 +227,7 @@ abas:
       HTTP. O *plugin* `key-auth` recusa com `401` a chamada sem chave válida e identifica o consumidor dono da chave. A limitação
       de taxa, chamada em inglês de *rate limiting*, controla quantas chamadas cada consumidor faz numa janela de tempo e
       recusa o excesso com `429 Too Many Requests`. A cota por consumidor só pode ser contada depois da autenticação, porque
-      o consumidor só é conhecido quando a chave é validada. Segundo o material oficial, a política `local` guarda os contadores
+      o consumidor só é conhecido quando a chave é validada. A política `local` guarda os contadores
       na memória de cada nó do Kong, de modo que com várias réplicas o limite efetivo passa a ser o limite configurado multiplicado
       pelo número de réplicas.
   - tipo: conceito
@@ -260,7 +260,7 @@ abas:
     titulo: Disjuntor na borda
     texto: O disjuntor, chamado em inglês de *circuit breaker*, interrompe as chamadas a uma dependência quando as falhas
       recentes atingem um limite configurado. A documentação do Kong trata a verificação passiva como uma forma de disjuntor,
-      porque o Kong deixa de enviar tráfego ao *target* que acumula falhas. Segundo o material oficial, a verificação passiva
+      porque o Kong deixa de enviar tráfego ao *target* que acumula falhas. A verificação passiva
       difere do disjuntor de três estados do Módulo 3 porque não tem estado meio-aberto. Ela só retira *targets* do balanceamento,
       de modo que a volta da instância exige a verificação ativa ou uma ação manual.
   - tipo: diagrama
@@ -295,7 +295,7 @@ abas:
     texto: Um *trace* é o registro do percurso de uma operação pelos componentes de um sistema distribuído, com a duração
       de cada etapa. Cada etapa é chamada de *span* e guarda o nome do serviço e da operação que a executou. O *plugin* `opentelemetry`
       do Kong e o código de Elegibilidade enviam os *spans* ao OpenTelemetry Collector, intermediário que recebe a telemetria
-      e a exporta ao Jaeger. Segundo o material oficial, o Collector separa quem emite a telemetria de quem a armazena, de
+      e a exporta ao Jaeger. O Collector separa quem emite a telemetria de quem a armazena, de
       modo que a troca da ferramenta de consulta não exige alterar os serviços.
   - tipo: conceito
     titulo: Contexto W3C e consulta do trace
@@ -336,14 +336,14 @@ abas:
       texto: Cada span é lido como o par formado pelo serviço e pelo nome da operação.
   - tipo: conceito
     titulo: Evidência em execução e política verificável
-    texto: Segundo o material oficial, uma política verificável é uma regra de governança escrita de modo que o seu cumprimento
+    texto: Uma política verificável é uma regra de governança escrita de modo que o seu cumprimento
       possa ser conferido por configuração, por teste ou por consulta de telemetria. Cada política do `kong.yml` tem no script
       do Laboratório uma seção que confere o efeito dela, como o `401` da chamada sem chave e o `429` acima da cota. A consulta
       do *trace* pela API do Jaeger torna a evidência automatizável, porque o script confirma a ligação entre a configuração
       declarada e a execução sem depender da interface gráfica.
   - tipo: conceito
     titulo: Logs, métricas e traces
-    texto: O material oficial define o log como o registro de um evento ocorrido num componente, com o instante em que ele
+    texto: O log é o registro de um evento ocorrido num componente, com o instante em que ele
       aconteceu. Uma métrica é uma medida numérica agregada ao longo do tempo, como a contagem de respostas `429` de uma rota.
       O *trace* responde à pergunta sobre por onde a operação passou e onde ela esperou. O laboratório desta ODA produz logs
       do Kong e *traces* no Jaeger sem coletar métricas, como também acontece na Oficina de ferramentas do Módulo 4.
@@ -909,7 +909,7 @@ abas:
       da escolha.
   - tipo: quiz
     perguntas:
-    - enunciado: Segundo o material oficial, o que é um *API gateway*?
+    - enunciado: O que é um *API gateway*?
       alternativas:
       - texto: Um serviço que recebe as chamadas externas e aplica controles comuns a várias rotas antes de encaminhá-las.
         correta: true
@@ -920,7 +920,7 @@ abas:
       - texto: Um banco de dados compartilhado pelos serviços internos.
         correta: false
         explicacao: O *gateway* fica entre o consumidor e os serviços e não guarda os dados de domínio.
-    - enunciado: Segundo o material oficial, quando uma regra é candidata ao *gateway*?
+    - enunciado: Quando uma regra é candidata ao *gateway*?
       alternativas:
       - texto: Quando independe do recurso consultado e protege a entrada de vários serviços.
         correta: true
@@ -931,7 +931,7 @@ abas:
       - texto: Quando a equipe do serviço prefere não manter a regra.
         correta: false
         explicacao: A heurística examina a informação de que a regra precisa para ser aplicada.
-    - enunciado: Segundo o material oficial, o que uma *API key* identifica?
+    - enunciado: O que uma *API key* identifica?
       alternativas:
       - texto: A aplicação que chama a API.
         correta: true
@@ -942,7 +942,7 @@ abas:
       - texto: O beneficiário consultado na chamada.
         correta: false
         explicacao: O beneficiário aparece no caminho da rota, separado da credencial do consumidor.
-    - enunciado: Segundo o material oficial, qual código HTTP comunica a recusa por limitação de taxa?
+    - enunciado: Qual código HTTP comunica a recusa por limitação de taxa?
       alternativas:
       - texto: '`429 Too Many Requests`'
         correta: true
@@ -953,7 +953,7 @@ abas:
       - texto: '`500 Internal Server Error`'
         correta: false
         explicacao: A recusa por cota com `500` impede o consumidor de distinguir excesso de chamadas de falha do serviço.
-    - enunciado: Segundo o material oficial, o que acontece com a política `local` do *plugin* `rate-limiting` quando há várias
+    - enunciado: O que acontece com a política `local` do *plugin* `rate-limiting` quando há várias
         réplicas do Kong?
       alternativas:
       - texto: A contagem deixa de ser coordenada e o limite efetivo é multiplicado pelo número de réplicas.
@@ -965,7 +965,7 @@ abas:
       - texto: O Kong recusa a configuração com mais de uma réplica.
         correta: false
         explicacao: O material descreve a divergência da contagem sem citar recusa da configuração.
-    - enunciado: Segundo o material oficial, como funciona a verificação de saúde passiva?
+    - enunciado: Como funciona a verificação de saúde passiva?
       alternativas:
       - texto: O balanceador observa as respostas do tráfego real e retira a instância que acumula falhas.
         correta: true
@@ -976,7 +976,7 @@ abas:
       - texto: Cada instância avisa o balanceador antes de falhar.
         correta: false
         explicacao: A verificação passiva depende só das respostas observadas pelo balanceador.
-    - enunciado: Segundo o material oficial, como a verificação passiva do Kong difere do disjuntor de três estados do Módulo
+    - enunciado: Como a verificação passiva do Kong difere do disjuntor de três estados do Módulo
         3?
       alternativas:
       - texto: Ela não tem estado meio-aberto e não devolve o *target* ao balanceamento sozinha.
@@ -988,7 +988,7 @@ abas:
       - texto: Ela só funciona com uma única instância no *upstream*.
         correta: false
         explicacao: A verificação passiva retira um *target* e mantém os demais no balanceamento.
-    - enunciado: Segundo o material oficial, que condição permite servir no *gateway* uma elegibilidade guardada em *cache*?
+    - enunciado: Que condição permite servir no *gateway* uma elegibilidade guardada em *cache*?
       alternativas:
       - texto: Uma decisão do dono de Elegibilidade sobre o tempo de vida máximo e a marcação da resposta.
         correta: true
@@ -999,7 +999,7 @@ abas:
       - texto: Uma resposta alternativa que declare o beneficiário elegível.
         correta: false
         explicacao: Essa resposta permitiria um exame que o plano depois se recusa a pagar.
-    - enunciado: Segundo o material oficial, qual é o uso principal do cabeçalho `traceparent`?
+    - enunciado: Qual é o uso principal do cabeçalho `traceparent`?
       alternativas:
       - texto: Ligar os *spans* de uma execução para montar o *trace* no Jaeger.
         correta: true
@@ -1011,7 +1011,7 @@ abas:
       - texto: Transportar o identificador do paciente entre os serviços.
         correta: false
         explicacao: O material desaconselha expor o identificador do paciente nos sinais, porque ele é um dado pessoal.
-    - enunciado: Segundo o material oficial, qual é o orçamento de erro de um SLO que exige sucesso em 99,9% das chamadas?
+    - enunciado: Qual é o orçamento de erro de um SLO que exige sucesso em 99,9% das chamadas?
       alternativas:
       - texto: 0,1% das chamadas da janela de tempo.
         correta: true

@@ -279,7 +279,7 @@ abas:
       texto: O offset confirmado aponta para o próximo registro.
   - tipo: conceito
     titulo: Entrega pelo menos uma vez
-    texto: Segundo o material oficial, a entrega pelo menos uma vez admite repetição. O consumidor recebe a mensagem, grava
+    texto: A entrega pelo menos uma vez admite repetição. O consumidor recebe a mensagem, grava
       o efeito e pode cair antes de confirmar, situação em que o broker não tem como saber que a gravação ocorreu e entrega
       a mensagem de novo. A repetição decorre da decisão de não perder trabalho diante de falhas ambíguas. Por isso Faturamento
       trata a repetição no próprio banco, com a tabela `processed_events`.
@@ -598,7 +598,7 @@ abas:
       e o atraso do grupo voltou a zero.
   - tipo: faixa
     estilo: quebra
-    texto: A DLQ não corrige o contrato. Segundo o material oficial, a DLQ sem responsável, alerta e procedimento de decisão
+    texto: A DLQ não corrige o contrato. A DLQ sem responsável, alerta e procedimento de decisão
       passa a guardar falhas que ninguém examina.
   - tipo: faixa
     estilo: erro
@@ -640,7 +640,7 @@ abas:
       da escolha.
   - tipo: quiz
     perguntas:
-    - enunciado: Segundo o material oficial, o que um evento descreve?
+    - enunciado: O que um evento descreve?
       alternativas:
       - texto: Um fato de domínio que já aconteceu.
         correta: true
@@ -651,7 +651,7 @@ abas:
       - texto: Os bytes e cabeçalhos que trafegam pelo broker.
         correta: false
         explicacao: Essa é a definição de mensagem, o termo de transporte.
-    - enunciado: Segundo o material oficial, por que a entrega pelo menos uma vez admite repetição?
+    - enunciado: Por que a entrega pelo menos uma vez admite repetição?
       alternativas:
       - texto: Porque o consumidor pode gravar o efeito e cair antes de confirmar a mensagem, que o broker então entrega de
           novo.
@@ -663,7 +663,7 @@ abas:
       - texto: Porque cada consumidor recebe uma cópia diferente do evento.
         correta: false
         explicacao: A repetição trata da mesma mensagem entregue mais de uma vez ao mesmo consumidor.
-    - enunciado: Segundo o material oficial, o que significa idempotência?
+    - enunciado: O que significa idempotência?
       alternativas:
       - texto: Aplicar a mesma ocorrência mais de uma vez tem o mesmo efeito de negócio que aplicá-la uma vez.
         correta: true
@@ -674,7 +674,7 @@ abas:
       - texto: O broker garante que cada mensagem chega uma única vez.
         correta: false
         explicacao: A idempotência é uma propriedade do consumidor, que reconhece a ocorrência já processada.
-    - enunciado: Segundo o material oficial, onde a deduplicação deve ser registrada em relação ao efeito de negócio?
+    - enunciado: Onde a deduplicação deve ser registrada em relação ao efeito de negócio?
       alternativas:
       - texto: Na mesma transação do efeito, quando possível.
         correta: true
@@ -685,7 +685,7 @@ abas:
       - texto: Num arquivo de log consultado depois do efeito.
         correta: false
         explicacao: Um registro posterior ao efeito deixa aberto o intervalo da falha.
-    - enunciado: Segundo o material oficial, como o Kafka trata a ordem das mensagens?
+    - enunciado: Como o Kafka trata a ordem das mensagens?
       alternativas:
       - texto: A ordem é normalmente garantida dentro de cada partição.
         correta: true
@@ -696,7 +696,7 @@ abas:
       - texto: A ordem é garantida apenas para consumidores do mesmo grupo.
         correta: false
         explicacao: A ordem é definida pela partição em que o registro foi gravado.
-    - enunciado: Segundo o material oficial, o que é o offset num log distribuído?
+    - enunciado: O que é o offset num log distribuído?
       alternativas:
       - texto: O marcador que indica até onde cada consumidor já leu.
         correta: true
@@ -707,7 +707,7 @@ abas:
       - texto: O identificador do evento usado na deduplicação.
         correta: false
         explicacao: A deduplicação usa o `event_id`, que identifica a ocorrência.
-    - enunciado: Segundo o material oficial, como dois grupos de consumidores leem o mesmo tópico do Kafka?
+    - enunciado: Como dois grupos de consumidores leem o mesmo tópico do Kafka?
       alternativas:
       - texto: Cada grupo lê o tópico inteiro, com offsets próprios.
         correta: true
@@ -718,7 +718,7 @@ abas:
       - texto: O segundo grupo só recebe o que o primeiro já confirmou.
         correta: false
         explicacao: Os grupos não dependem um do outro para ler.
-    - enunciado: Segundo o material oficial, o que limita o paralelismo de um grupo de consumidores no Kafka?
+    - enunciado: O que limita o paralelismo de um grupo de consumidores no Kafka?
       alternativas:
       - texto: O número de partições do tópico.
         correta: true
@@ -729,7 +729,7 @@ abas:
       - texto: O tamanho das mensagens publicadas.
         correta: false
         explicacao: O tamanho afeta a vazão, sem limitar o número de membros ativos.
-    - enunciado: Segundo o material oficial, qual falha vai direto à DLQ sem nova tentativa?
+    - enunciado: Qual falha vai direto à DLQ sem nova tentativa?
       alternativas:
       - texto: Uma falha permanente, como um campo obrigatório ausente.
         correta: true
@@ -740,7 +740,7 @@ abas:
       - texto: Uma confirmação perdida na rede.
         correta: false
         explicacao: A confirmação perdida provoca reentrega, tratada pela idempotência.
-    - enunciado: Segundo o material oficial, o que acontece com uma DLQ sem responsável, alerta e procedimento de decisão?
+    - enunciado: O que acontece com uma DLQ sem responsável, alerta e procedimento de decisão?
       alternativas:
       - texto: Ela passa a ser um armazenamento silencioso de falhas.
         correta: true

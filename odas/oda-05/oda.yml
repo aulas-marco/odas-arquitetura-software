@@ -553,7 +553,7 @@ abas:
       da escolha.
   - tipo: quiz
     perguntas:
-    - enunciado: Segundo o material oficial, o que acontece com o acoplamento quando uma chamada de função é substituída por
+    - enunciado: O que acontece com o acoplamento quando uma chamada de função é substituída por
         uma chamada HTTP?
       alternativas:
       - texto: O acoplamento muda de forma e continua existindo.
@@ -576,7 +576,7 @@ abas:
       - texto: Acoplamento de implantação.
         correta: false
         explicacao: Os dois serviços são implantados separadamente.
-    - enunciado: O que significa banco por serviço no material oficial?
+    - enunciado: O que significa banco por serviço?
       alternativas:
       - texto: Somente o serviço proprietário acessa diretamente o seu armazenamento.
         correta: true
@@ -609,7 +609,7 @@ abas:
       - texto: Porque o `503` registra a solicitação para depois.
         correta: false
         explicacao: Nenhuma solicitação é gravada nessa situação.
-    - enunciado: No exemplo clínico, por que o material oficial descarta presumir elegibilidade positiva quando Elegibilidade
+    - enunciado: No exemplo clínico, por que não se deve presumir elegibilidade positiva quando Elegibilidade
         cai?
       alternativas:
       - texto: Porque o fallback precisa ser válido para o negócio. Presumir cobertura seria perigoso.

@@ -101,7 +101,7 @@ abas:
       sem alterar os outros. Richards e Ford chamam o estilo de Pipeline Architecture.
   - tipo: conceito
     titulo: Tipos de filtro
-    texto: O material oficial classifica os filtros em quatro tipos. A tabela abaixo associa cada tipo às classes da triagem
+    texto: Os filtros se classificam em quatro tipos. A tabela abaixo associa cada tipo às classes da triagem
       de currículos.
   - tipo: comparativo
     colunas:
@@ -714,7 +714,7 @@ abas:
       alternativas:
       - texto: Encerrar o fluxo e persistir ou enviar os dados processados.
         correta: true
-        explicacao: O material oficial cita como exemplos a gravação no banco, o envio de e-mail e a publicação em fila.
+        explicacao: São exemplos de efeito colateral a gravação no banco, o envio de e-mail e a publicação em fila.
       - texto: Ler os dados de uma fila e iniciar o fluxo.
         correta: false
         explicacao: Esse é o papel do producer.
@@ -736,7 +736,7 @@ abas:
       alternativas:
       - texto: O pipeline passa a depender da ordem de execução e deixa de ser determinístico.
         correta: true
-        explicacao: O material oficial chama esse anti-padrão de estado compartilhado invisível e recomenda um mecanismo externo
+        explicacao: Esse anti-padrão se chama estado compartilhado invisível, e o remédio é um mecanismo externo
           declarado.
       - texto: O pipeline ganha throughput, porque evita recalcular valores.
         correta: false
@@ -755,7 +755,7 @@ abas:
       - texto: Modularidade
         correta: false
         explicacao: A modularidade recebe nota 5, por construção do estilo.
-    - enunciado: Em qual situação o material oficial desaconselha Pipes and Filters?
+    - enunciado: Em qual situação Pipes and Filters é desaconselhado?
       alternativas:
       - texto: Processamento de logs em múltiplas etapas.
         correta: false
@@ -766,7 +766,7 @@ abas:
       - texto: ETL entre uma origem e um destino.
         correta: false
         explicacao: ETL é um dos usos indicados.
-    - enunciado: No estilo Microkernel, como o material oficial descreve a evolução do núcleo e dos plugins?
+    - enunciado: No estilo Microkernel, como evoluem o núcleo e os plugins?
       alternativas:
       - texto: O núcleo evolui lentamente, e os plugins evoluem rapidamente e de forma independente.
         correta: true
@@ -792,7 +792,7 @@ abas:
       alternativas:
       - texto: Porque cada mudança no contrato quebra os plugins existentes.
         correta: true
-        explicacao: O material oficial recomenda também versionar o contrato, para que versões diferentes de plugins coexistam.
+        explicacao: O contrato também deve ser versionado, para que versões diferentes de plugins coexistam.
       - texto: Porque o núcleo não pode ser testado com contratos diferentes.
         correta: false
         explicacao: O núcleo é fácil de testar, segundo a avaliação de Richards e Ford.

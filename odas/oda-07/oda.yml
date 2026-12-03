@@ -169,7 +169,7 @@ abas:
       que valida os dados e decide o estado de negócio.
   - tipo: conceito
     titulo: Regra de negócio no domínio
-    texto: O material oficial decide o local de uma regra pela informação de que ela precisa para ser aplicada. Uma regra
+    texto: O local de uma regra é decidido pela informação de que ela precisa para ser aplicada. Uma regra
       pertence ao serviço quando depende do vocabulário, do estado ou das exceções da capacidade, como a regra que declara
       inelegível o beneficiário com plano vencido. Uma regra é candidata ao gateway quando independe do recurso consultado
       e protege a entrada de vários serviços, como a recusa de chamadas sem credencial.
@@ -544,7 +544,7 @@ abas:
     rotulo: arquivo
     caminho: codigo/oda-07/gateway.py
     commit: e85a437
-    contexto: O método `_decidir` de `gateway.py` aplica as verificações de borda na ordem da tabela do material oficial.
+    contexto: O método `_decidir` de `gateway.py` aplica as verificações de borda na ordem da tabela do Módulo 4.
       A rota desconhecida recebe `404`, a credencial recusada recebe `401` ou `403` e a cota esgotada recebe `429`.
     inicio: 77
     linhas:
@@ -820,7 +820,7 @@ abas:
       da escolha.
   - tipo: quiz
     perguntas:
-    - enunciado: Segundo o material oficial, qual é a diferença entre autenticação e autorização?
+    - enunciado: Qual é a diferença entre autenticação e autorização?
       alternativas:
       - texto: A autenticação verifica a identidade de quem chama e a autorização decide o que essa identidade pode fazer
           com um recurso.
@@ -832,8 +832,8 @@ abas:
         explicacao: O material separa as duas verificações porque elas usam informações diferentes.
       - texto: A autorização verifica a identidade e a autenticação decide a permissão sobre o recurso.
         correta: false
-        explicacao: Esta alternativa inverte as duas definições do material oficial.
-    - enunciado: Segundo o material oficial, qual código HTTP o gateway devolve quando o token de acesso é válido e não declara
+        explicacao: Esta alternativa inverte as duas definições.
+    - enunciado: Qual código HTTP o gateway devolve quando o token de acesso é válido e não declara
         o escopo exigido pela rota?
       alternativas:
       - texto: '`403 Forbidden`'
@@ -845,7 +845,7 @@ abas:
       - texto: '`429 Too Many Requests`'
         correta: false
         explicacao: O código 429 indica a cota do consumidor esgotada na janela de contagem.
-    - enunciado: Segundo o material oficial, qual é a ação esperada do consumidor que recebe a resposta `429 Too Many Requests`?
+    - enunciado: Qual é a ação esperada do consumidor que recebe a resposta `429 Too Many Requests`?
       alternativas:
       - texto: Esperar o tempo indicado no cabeçalho `Retry-After` antes de repetir a chamada.
         correta: true
@@ -856,7 +856,7 @@ abas:
       - texto: Pedir a permissão ao responsável pela API.
         correta: false
         explicacao: Essa é a ação esperada diante de uma resposta 403, cuja repetição recebe a mesma recusa.
-    - enunciado: Segundo o material oficial, o que uma chave de API identifica?
+    - enunciado: O que uma chave de API identifica?
       alternativas:
       - texto: A aplicação que chama a API.
         correta: true
@@ -867,7 +867,7 @@ abas:
       - texto: O prazo de validade e as permissões do consumidor.
         correta: false
         explicacao: O servidor consulta um cadastro para saber a quem a chave pertence e o que ela autoriza.
-    - enunciado: Segundo o material oficial, por que um JWT da rede hospitalar não deve carregar nome de paciente nem dado
+    - enunciado: Por que um JWT da rede hospitalar não deve carregar nome de paciente nem dado
         clínico?
       alternativas:
       - texto: Porque o conteúdo de um JWT assinado pode ser lido por qualquer pessoa que tenha o token.
@@ -879,7 +879,7 @@ abas:
       - texto: Porque o gateway apaga o conteúdo do token depois da verificação.
         correta: false
         explicacao: O material descreve a verificação da assinatura e da validade sem remoção do conteúdo.
-    - enunciado: Segundo o material oficial, qual característica permite usar o sidecar com serviços escritos em qualquer
+    - enunciado: Qual característica permite usar o sidecar com serviços escritos em qualquer
         linguagem de programação?
       alternativas:
       - texto: O sidecar roda fora do processo da aplicação, como proxy de rede ao lado de cada instância.
@@ -891,7 +891,7 @@ abas:
       - texto: O sidecar roda na borda antes de qualquer serviço interno.
         correta: false
         explicacao: Essa é a posição do API gateway no percurso da chamada.
-    - enunciado: Segundo o material oficial, quando uma regra é candidata ao gateway?
+    - enunciado: Quando uma regra é candidata ao gateway?
       alternativas:
       - texto: Quando independe do recurso consultado e protege a entrada de vários serviços.
         correta: true
@@ -902,7 +902,7 @@ abas:
       - texto: Quando é consultada por mais de um consumidor.
         correta: false
         explicacao: A heurística do material examina a informação de que a regra precisa para ser aplicada.
-    - enunciado: Segundo o material oficial, o que acontece com o limite por endereço de origem quando vários hospitais da
+    - enunciado: O que acontece com o limite por endereço de origem quando vários hospitais da
         rede chegam à internet pelo mesmo proxy?
       alternativas:
       - texto: O gateway enxerga um único endereço e a cota de um hospital é consumida pelas chamadas dos outros.
@@ -914,7 +914,7 @@ abas:
       - texto: Cada hospital recebe automaticamente uma cota separada.
         correta: false
         explicacao: Cotas separadas exigem a identificação do consumidor pela credencial autenticada.
-    - enunciado: Segundo o material oficial, por que a autenticação acontece antes da contagem no limite por consumidor?
+    - enunciado: Por que a autenticação acontece antes da contagem no limite por consumidor?
       alternativas:
       - texto: Porque a cota é contada por consumidor e o consumidor só é conhecido depois da autenticação.
         correta: true
@@ -925,7 +925,7 @@ abas:
       - texto: Porque a contagem depende da regra do plano vencido.
         correta: false
         explicacao: A regra do plano vencido fica em Elegibilidade e fica fora da contagem da cota.
-    - enunciado: Segundo o material oficial, qual é o risco principal do chassi como local da política?
+    - enunciado: Qual é o risco principal do chassi como local da política?
       alternativas:
       - texto: Versões diferentes da biblioteca convivem em produção e cada linguagem exige uma biblioteca própria.
         correta: true

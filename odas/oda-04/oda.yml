@@ -571,7 +571,7 @@ abas:
       - texto: Qual número de campo será usado na mensagem binária.
         correta: false
         explicacao: Números de campo pertencem ao Protocol Buffers do gRPC.
-    - enunciado: Para qual endereço vão as operações GraphQL no exemplo do material oficial?
+    - enunciado: Para qual endereço vão as operações GraphQL no exemplo do Módulo 2?
       alternativas:
       - texto: Para o endereço único `POST /graphql`, com a operação indicada no corpo da requisição.
         correta: true
@@ -627,7 +627,7 @@ abas:
       - texto: O resolver mais próximo é executado.
         correta: false
         explicacao: A validação contra o schema acontece antes da execução.
-    - enunciado: Qual cuidado arquitetural o material oficial associa ao GraphQL?
+    - enunciado: Qual cuidado arquitetural o GraphQL exige?
       alternativas:
       - texto: Custo, autorização e cache nos resolvers.
         correta: true
@@ -649,7 +649,7 @@ abas:
       - texto: Com um `POST /graphql` que mantém a resposta aberta.
         correta: false
         explicacao: O GraphQL do exemplo usa requisição e resposta.
-    - enunciado: A situação muda enquanto nenhum cliente está conectado ao WebSocket. O que o material oficial conclui?
+    - enunciado: A situação muda enquanto nenhum cliente está conectado ao WebSocket. O que acontece com a mensagem dessa mudança?
       alternativas:
       - texto: A mensagem não é guardada. A garantia de entrega de cada transição exige um mecanismo durável de mensageria.
         correta: true
@@ -667,7 +667,7 @@ abas:
         explicacao: A instância que recebe a resposta da operadora pode não ser a que mantém a conexão do painel.
       - texto: Cada cliente precisa abrir uma conexão com todas as instâncias.
         correta: false
-        explicacao: O material oficial não propõe essa solução.
+        explicacao: Essa solução não faz parte do Módulo 2.
       - texto: O WebSocket precisa ser trocado por REST.
         correta: false
         explicacao: A necessidade é de comunicação entre as instâncias.

@@ -549,7 +549,7 @@ abas:
       alternativas:
       - texto: Na camada de serviço, porque o serviço executa o caso de uso.
         correta: false
-        explicacao: A camada de serviço, chamada de aplicação no material oficial, coordena o caso de uso e delega a decisão
+        explicacao: A camada de serviço, também chamada de camada de aplicação, coordena o caso de uso e delega a decisão
           ao domínio. Uma regra escrita no serviço precisaria ser repetida em cada caso de uso que depende dela.
       - texto: Na camada de domínio, que preserva as regras e as invariantes do negócio.
         correta: true
@@ -558,7 +558,7 @@ abas:
       - texto: Na camada de apresentação, porque ela devolve o código HTTP 409.
         correta: false
         explicacao: A apresentação traduz a interação e o formato e converte o erro de domínio no código HTTP correspondente.
-    - enunciado: O que o material oficial chama de invariante?
+    - enunciado: O que é uma invariante?
       alternativas:
       - texto: Uma condição que precisa valer sempre, como um saldo que nunca pode ficar negativo.
         correta: true
@@ -576,7 +576,7 @@ abas:
         explicacao: A camada fechada continua sendo chamada pela camada de cima.
       - texto: Toda requisição passa obrigatoriamente pela camada, o que protege as regras decididas nela.
         correta: true
-        explicacao: O material oficial registra o custo dessa escolha, que é a travessia obrigatória mesmo em requisições
+        explicacao: O custo dessa escolha é a travessia obrigatória mesmo em requisições
           simples.
       - texto: A camada passa a acessar o banco de dados diretamente.
         correta: false
@@ -600,7 +600,7 @@ abas:
         explicacao: Uma equipe dividida por especialidade técnica tende a produzir um sistema em camadas com a mesma divisão.
       - texto: Todo sistema em camadas acaba se tornando um sumidouro.
         correta: false
-        explicacao: O sumidouro é um anti-padrão do estilo em camadas, descrito em outra seção do material oficial.
+        explicacao: O sumidouro é um anti-padrão do estilo em camadas, descrito na seção sobre o estilo em camadas do Módulo 1.
       - texto: A quantidade de camadas dobra a cada versão do sistema.
         correta: false
         explicacao: A Lei de Conway relaciona a estrutura da organização à estrutura do sistema.
@@ -612,7 +612,7 @@ abas:
         explicacao: Camadas físicas são uma decisão separada da estrutura lógica.
       - texto: O acoplamento permanece, porque a distribuição física não corrige responsabilidades mal definidas.
         correta: true
-        explicacao: O material oficial afirma que um sistema com responsabilidades misturadas continua acoplado mesmo em servidores
+        explicacao: Um sistema com responsabilidades misturadas continua acoplado mesmo em servidores
           separados.
       - texto: O acoplamento aumenta somente na camada de apresentação.
         correta: false
@@ -622,7 +622,7 @@ abas:
       - texto: A camada de negócios depende de uma abstração de repositório, e a troca de banco de dados não altera o serviço
           de negócio.
         correta: true
-        explicacao: No exemplo do material oficial, `AgendamentoServico` depende de `RepositorioConsulta`, e a implementação
+        explicacao: No exemplo do Módulo 1, `AgendamentoServico` depende de `RepositorioConsulta`, e a implementação
           concreta fica na infraestrutura.
       - texto: A camada de negócios abre conexões com o banco e as fecha ao fim de cada requisição.
         correta: false
@@ -630,7 +630,7 @@ abas:
       - texto: Cada camada pode ser aberta ou fechada conforme o volume de requisições.
         correta: false
         explicacao: A escolha entre camada aberta e fechada é outro conceito do mesmo capítulo.
-    - enunciado: Qual é a definição de monólito adotada no material oficial, atribuída a Kamil Grzybek?
+    - enunciado: Qual é a definição de monólito atribuída a Kamil Grzybek?
       alternativas:
       - texto: Um sistema sem organização interna.
         correta: false
@@ -645,24 +645,24 @@ abas:
       alternativas:
       - texto: Os módulos compartilham as mesmas tabelas para evitar duplicação de dados.
         correta: false
-        explicacao: O material oficial permite compartilhar o banco físico e proíbe compartilhar tabelas ou modelos de escrita.
+        explicacao: O monólito modular permite compartilhar o banco físico e proíbe compartilhar tabelas ou modelos de escrita.
       - texto: Um módulo consome outro apenas pela API pública, e cada conjunto de dados tem um único escritor.
         correta: true
         explicacao: O anti-padrão correspondente é o módulo que lê dados internos de outro módulo.
       - texto: Cada módulo roda num processo separado.
         correta: false
         explicacao: O monólito modular mantém uma única unidade de implantação.
-    - enunciado: Segundo o material oficial, quando a extração de um módulo para um serviço separado se justifica?
+    - enunciado: Quando a extração de um módulo para um serviço separado se justifica?
       alternativas:
       - texto: Desde o início do projeto, como plano principal.
         correta: false
-        explicacao: O material oficial trata a extração como uma opção que a boa modularidade torna possível.
+        explicacao: A extração é tratada como uma opção que a boa modularidade torna possível.
       - texto: Quando há evidência medida, como um módulo quente que domina os recursos do processo.
         correta: true
         explicacao: Outros gatilhos citados são a coordenação frequente entre módulos e cadências de mudança muito diferentes.
       - texto: Quando o módulo passa de mil linhas de código.
         correta: false
-        explicacao: O tamanho do código está fora dos gatilhos listados no material oficial.
+        explicacao: O tamanho do código está fora dos gatilhos de extração listados no Módulo 1.
   - tipo: resumo
   - tipo: checklist
     titulo: Para revisar depois da aula

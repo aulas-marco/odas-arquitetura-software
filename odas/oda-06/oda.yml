@@ -577,7 +577,7 @@ abas:
       da escolha.
   - tipo: quiz
     perguntas:
-    - enunciado: Segundo o material oficial, o que existe entre serviços quando uma etapa posterior falha?
+    - enunciado: O que existe entre serviços quando uma etapa posterior falha?
       alternativas:
       - texto: Nenhum rollback automático de todas as decisões.
         correta: true
@@ -632,7 +632,7 @@ abas:
       - texto: Em paralelo, sem ordem.
         correta: false
         explicacao: O material descreve a ordem inversa na orquestração.
-    - enunciado: Qual é o custo da orquestração apontado pelo material oficial?
+    - enunciado: Qual é o custo da orquestração?
       alternativas:
       - texto: Um componente que precisa ser mantido e se torna dependência de todos os passos.
         correta: true
@@ -654,7 +654,7 @@ abas:
       - texto: Porque idempotência torna a SAGA uma transação ACID.
         correta: false
         explicacao: A SAGA continua sendo uma sequência de transações locais.
-    - enunciado: O que o CQRS exige, segundo o material oficial?
+    - enunciado: O que o CQRS exige?
       alternativas:
       - texto: Modelos separados de comando e consulta, sem exigir dois bancos, mensageria ou Event Sourcing.
         correta: true
@@ -676,7 +676,7 @@ abas:
       - texto: Nenhum custo, porque a consulta fica mais rápida.
         correta: false
         explicacao: O material pede que o CQRS não seja aplicado por padrão.
-    - enunciado: Quando o material oficial considera que a SAGA se justifica?
+    - enunciado: Quando a SAGA se justifica?
       alternativas:
       - texto: Quando a mudança atravessa mais de um dono de dados e não há como reuni-los.
         correta: true

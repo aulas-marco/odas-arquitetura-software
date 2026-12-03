@@ -619,7 +619,7 @@ abas:
       da escolha.
   - tipo: quiz
     perguntas:
-    - enunciado: Segundo o material oficial, quando o Kafka é uma alternativa adequada?
+    - enunciado: Quando o Kafka é uma alternativa adequada?
       alternativas:
       - texto: Quando retenção, releitura, leitura por vários grupos e particionamento do fluxo são requisitos centrais.
         correta: true
@@ -630,7 +630,7 @@ abas:
       - texto: Sempre que o volume de mensagens for alto.
         correta: false
         explicacao: O material recusa a comparação de taxa isolada como critério de decisão.
-    - enunciado: Segundo o material oficial, qual é o modelo de leitura do Kafka?
+    - enunciado: Qual é o modelo de leitura do Kafka?
       alternativas:
       - texto: Não destrutivo, com offset por consumidor e releitura possível.
         correta: true
@@ -641,7 +641,7 @@ abas:
       - texto: Destrutivo, com tópico durável opcional.
         correta: false
         explicacao: Essa descrição corresponde ao ActiveMQ.
-    - enunciado: Segundo o material oficial, qual é a unidade de paralelismo no Kafka?
+    - enunciado: Qual é a unidade de paralelismo no Kafka?
       alternativas:
       - texto: A partição, lida por um único consumidor dentro do grupo.
         correta: true
@@ -652,7 +652,7 @@ abas:
       - texto: O tópico, lido inteiro por cada membro do grupo.
         correta: false
         explicacao: Cada membro do grupo lê só as partições atribuídas a ele.
-    - enunciado: Segundo o material oficial, o que é o rebalanceamento de um grupo de consumidores?
+    - enunciado: O que é o rebalanceamento de um grupo de consumidores?
       alternativas:
       - texto: A redivisão das partições entre os membros quando um membro entra ou sai.
         correta: true
@@ -663,7 +663,7 @@ abas:
       - texto: A releitura do tópico desde o primeiro offset.
         correta: false
         explicacao: A partição que muda de dono é lida a partir do último offset confirmado.
-    - enunciado: Segundo o material oficial, qual é o offset confirmado de uma partição?
+    - enunciado: Qual é o offset confirmado de uma partição?
       alternativas:
       - texto: O offset do próximo registro a ler naquela partição.
         correta: true
@@ -674,7 +674,7 @@ abas:
       - texto: O número de registros que o grupo ainda não leu.
         correta: false
         explicacao: Essa quantidade é o atraso do grupo.
-    - enunciado: Segundo o material oficial, o que indica um atraso do grupo que cresce?
+    - enunciado: O que indica um atraso do grupo que cresce?
       alternativas:
       - texto: Que o grupo consome mais devagar do que o produtor publica ou que um registro está retido numa partição.
         correta: true
@@ -685,7 +685,7 @@ abas:
       - texto: Que o tópico precisa de menos partições.
         correta: false
         explicacao: Menos partições reduziriam o paralelismo do grupo.
-    - enunciado: Segundo o material oficial, quando uma falha deve receber nova tentativa com limite?
+    - enunciado: Quando uma falha deve receber nova tentativa com limite?
       alternativas:
       - texto: Quando a falha é temporária, como um serviço indisponível.
         correta: true
@@ -696,7 +696,7 @@ abas:
       - texto: Sempre, até que a mensagem seja aceita.
         correta: false
         explicacao: Repetir sem limite retém a mensagem e as que vêm depois dela.
-    - enunciado: Segundo o material oficial, que problema o padrão outbox resolve?
+    - enunciado: Que problema o padrão outbox resolve?
       alternativas:
       - texto: A dupla escrita entre a transação de domínio e a publicação do evento.
         correta: true
@@ -707,7 +707,7 @@ abas:
       - texto: A ordem global entre partições diferentes.
         correta: false
         explicacao: A outbox trata da fronteira de escrita da origem.
-    - enunciado: Segundo o material oficial, onde pesa o custo operacional do Kafka?
+    - enunciado: Onde pesa o custo operacional do Kafka?
       alternativas:
       - texto: Em partições, réplicas e retenção em disco.
         correta: true
@@ -718,7 +718,7 @@ abas:
       - texto: Na escolha de variante e persistência.
         correta: false
         explicacao: Essa escolha pesa na operação do ActiveMQ.
-    - enunciado: Segundo o material oficial, o que os mecanismos de idempotência e transações do Kafka deixam em aberto?
+    - enunciado: O que os mecanismos de idempotência e transações do Kafka deixam em aberto?
       alternativas:
       - texto: Os efeitos externos, que ainda exigem desenho ponta a ponta.
         correta: true

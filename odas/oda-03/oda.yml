@@ -251,7 +251,7 @@ abas:
       - Serviços internos da plataforma
   - tipo: conceito
     titulo: Limites do gRPC
-    texto: O material oficial registra os limites do estilo gRPC para a plataforma hospitalar. A mensagem binária não é legível
+    texto: O estilo gRPC tem limites na plataforma hospitalar. A mensagem binária não é legível
       num registro de rede sem o `.proto` que a descreve. Um navegador também não chama um serviço gRPC diretamente, o que
       exige a variante gRPC-Web e um proxy na borda. Quando a operadora externa continua lenta, a troca de REST por gRPC não
       reduz o tempo de resposta da operadora.
@@ -534,7 +534,7 @@ abas:
       da escolha.
   - tipo: quiz
     perguntas:
-    - enunciado: Segundo o material oficial, de que o consumidor de uma API depende?
+    - enunciado: De que o consumidor de uma API depende?
       alternativas:
       - texto: Do contrato publicado, sem acesso ao código nem ao banco.
         correta: true
@@ -556,7 +556,7 @@ abas:
       - texto: Que o recurso foi criado e já tem o estado final.
         correta: false
         explicacao: O pedido ainda aguarda a decisão da operadora, situação que o código `201` não descreve.
-    - enunciado: Uma rota `/aprovarAutomaticamente` recebe JSON sobre HTTP. Como o material oficial classifica essa rota?
+    - enunciado: Uma rota `/aprovarAutomaticamente` recebe JSON sobre HTTP. Como essa rota se classifica?
       alternativas:
       - texto: Como uma operação RPC coerente, que não deve ser chamada de REST só por usar JSON e HTTP.
         correta: true
@@ -567,7 +567,7 @@ abas:
       - texto: Como GraphQL, porque recebe JSON.
         correta: false
         explicacao: GraphQL é caracterizado por schema e seleção de campos.
-    - enunciado: A operadora externa continua lenta. O que o material oficial diz sobre trocar REST por gRPC nesse caso?
+    - enunciado: A operadora externa continua lenta. Trocar REST por gRPC resolve esse caso?
       alternativas:
       - texto: O gRPC não resolve por si só a lentidão da dependência externa.
         correta: true
@@ -640,7 +640,7 @@ abas:
         explicacao: Um navegador não chama um serviço gRPC diretamente.
       - texto: A conversão do `.proto` para OpenAPI.
         correta: false
-        explicacao: O material oficial não cita essa conversão.
+        explicacao: Essa conversão não faz parte do Módulo 2.
       - texto: A troca do HTTP/2 por WebSocket.
         correta: false
         explicacao: WebSocket é outro estilo de interação.
