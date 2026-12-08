@@ -132,10 +132,54 @@ abas:
     - rotulo: Pasta codigo/oda-11 no GitHub
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-11
   - tipo: conceito
-    titulo: A AWS simulada dentro do processo
-    texto: O Moto intercepta as chamadas do boto3 e responde a elas dentro do próprio programa Python. O arquivo `ambiente.py`
-      grava credenciais falsas e a região antes de cada programa, para que nenhuma chamada procure uma conta real. O mesmo
-      código, sem o Moto e com credenciais de verdade, faria as mesmas chamadas numa conta da AWS.
+    titulo: O que é o Moto
+    texto: O Moto é uma biblioteca Python de código aberto que simula as APIs da AWS para testar código sem conta na nuvem
+      e sem rede. Nesta ODA ele faz o papel do S3 e do DynamoDB e também do Parameter Store e do Secrets Manager. Os três
+      programas montam no seu computador a topologia da figura abaixo, com tudo dentro de um único processo Python.
+  - tipo: diagrama
+    id: D-01
+    tipo_diagrama: Topologia
+    titulo: O que a ODA 11 monta no seu computador
+    svg: figuras/topologia.svg
+    leitura: Tudo roda num único processo Python no computador do aluno. À esquerda ficam os programas alo_mundo.py, demo_estado_externo.py
+      e demo_configuracao.py, que chamam a biblioteca boto3. O arquivo ambiente.py configura o boto3 com credenciais falsas
+      e com a região. O Moto, ativado por mock_aws, intercepta as chamadas do boto3 e responde em memória como quatro serviços
+      da AWS. São eles o bucket hospital-laudos do S3, a tabela hospital-elegibilidade do DynamoDB, os parâmetros de elegibilidade
+      do Parameter Store e o segredo da operadora no Secrets Manager. O estado simulado é apagado quando o programa termina.
+      A AWS real aparece fora do processo, separada por uma linha vermelha tracejada que indica que nenhuma chamada sai da
+      máquina.
+  - tipo: conceito
+    titulo: Como o Moto responde às chamadas
+    texto: O boto3 transforma cada chamada, como `put_object`, numa requisição HTTP assinada para a AWS. Antes que a requisição
+      saia, o Moto a desvia para uma implementação em Python. Essa implementação guarda buckets, tabelas, parâmetros e segredos
+      na memória do processo e devolve a resposta que a AWS devolveria. O desvio vale enquanto a função marcada com `@mock_aws`
+      está em execução. Quando ela termina, o estado simulado é apagado, por isso cada programa começa do zero e produz sempre
+      a mesma saída. O Moto reproduz o contrato das APIs. Latência, limites de cota, cobrança e permissões do IAM ficam de
+      fora da simulação.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-11/alo_mundo.py
+    commit: d57725e
+    contexto: O arquivo `alo_mundo.py` ativa o Moto com o decorador `@mock_aws` na função principal. O resto do programa usa
+      o boto3 como faria na AWS.
+    inicio: 22
+    linhas:
+    - '@mock_aws'
+    - 'def main():'
+    - '    ambiente.preparar()'
+    - '    s3 = boto3.client("s3", config=Config(signature_version="s3v4"))'
+    anotacoes:
+    - linha: 22
+      texto: Enquanto main executa, o Moto responde às chamadas da AWS.
+    - linha: 24
+      texto: Credenciais falsas e região, de ambiente.py.
+    - linha: 25
+      texto: O cliente do boto3 é o mesmo usado com a AWS real.
+  - tipo: conceito
+    titulo: Credenciais falsas e região
+    texto: Como nenhuma chamada sai da máquina, as credenciais usadas nos programas não precisam ser reais. O arquivo `ambiente.py`
+      grava credenciais falsas e a região antes de cada programa, para que o boto3 não procure uma conta de verdade. Sem o
+      Moto e com credenciais reais, o mesmo código faria as mesmas chamadas numa conta da AWS.
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-11/ambiente.py
@@ -163,7 +207,7 @@ abas:
       respondendo pela configuração de acesso, pela classificação dos dados e pelo custo de cada chamada. No programa `alo_mundo.py`,
       o bloqueio de acesso público e o prazo do link temporário aparecem no código porque continuam sendo decisões da equipe.
   - tipo: diagrama
-    id: D-01
+    id: D-02
     tipo_diagrama: Fluxo
     titulo: Quem opera cada parte do laudo no S3
     mermaid: "flowchart LR\n    R[\"Resultados<br/>chama a API\"] --> B[\"bucket hospital-laudos<br/>disco, réplica e durabilidade<br/>com\

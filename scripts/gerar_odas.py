@@ -23,7 +23,7 @@ OBRIGATORIOS = {
     "legenda": ("texto",), "faixa": ("estilo",), "checklist": ("titulo", "itens"), "editor": ("rotulo", "linhas"),
     "passos": ("itens",), "conceito": ("titulo", "texto"),
     "adr": ("id", "titulo", "status", "contexto", "decisao", "alternativas", "consequencias"),
-    "arvores": ("esquerda", "direita"), "comparativo": ("colunas", "linhas"), "diagrama": ("id", "tipo_diagrama", "titulo", "mermaid"),
+    "arvores": ("esquerda", "direita"), "comparativo": ("colunas", "linhas"), "diagrama": ("id", "tipo_diagrama", "titulo"),
     "fluxo": ("titulo", "etapas"), "console-api": ("cenarios",), "classificador": ("categorias", "itens"),
     "terminal": ("comandos",), "incidente": ("titulo", "saida", "origem", "pergunta", "alternativas", "correcao"),
     "quiz": ("perguntas",), "resumo": (), "glossario": ("itens",), "linha-do-tempo": ("atores", "eventos"),
@@ -34,6 +34,7 @@ ROTULOS = {"terminal", "arquivo", "saida", "log"}
 ORIGENS = {"executado", "codigo", "exemplo"}
 ORIGENS_EMULAVEIS = ORIGENS | {"capturado"}
 DATA_CAPTURA = re.compile(r"(0[1-9]|[12]\d|3[01])/(0[1-9]|1[0-2])/\d{4}")
+FIGURA = re.compile(r"figuras/[a-z0-9-]+\.svg")
 FRASE = re.compile(r"[.!?](\s|$)")
 ONDE = "📂 Onde está o código"
 CURADOS = {
@@ -133,6 +134,14 @@ def _bloco(bloco, commit: str, rotulo: str, flags: set[str] = frozenset()) -> li
                 host = re.match(r"https://([^/]+)/", str(ref.get("url", "")) + "/")
                 if not ref.get("rotulo") or not host or host.group(1) not in CURADOS:
                     erros.append(f"{rotulo}: referência do termo {i} exige rotulo e url https de um portal curado.")
+    if tipo == "diagrama":
+        if ("mermaid" in bloco) == ("svg" in bloco):
+            erros.append(f"{rotulo}: diagrama exige mermaid ou svg, e só um dos dois.")
+        elif "svg" in bloco:
+            if not FIGURA.fullmatch(str(bloco["svg"])):
+                erros.append(f"{rotulo}: svg deve ser figuras/<nome>.svg, relativo à pasta da ODA.")
+            if not str(bloco.get("leitura", "")).strip():
+                erros.append(f"{rotulo}: diagrama em svg exige leitura, a descrição textual da figura.")
     if tipo == "editor":
         erros += _editor(bloco, commit, rotulo)
         if bloco.get("rotulo") == "arquivo" and not bloco.get("contexto"):
@@ -271,6 +280,12 @@ def validar_oda(dados: dict, catalogo: dict) -> list[str]:
     return erros
 
 
+def figuras_usadas(dados: dict) -> list[str]:
+    """Arquivos SVG citados pelos blocos de diagrama, relativos à pasta da ODA."""
+    return sorted({b["svg"] for aba in dados["abas"] for b in aba["blocos"]
+                   if isinstance(b, dict) and b.get("tipo") == "diagrama" and "svg" in b})
+
+
 def preparar(dados: dict) -> dict:
     for aba in dados["abas"]:
         for i, bloco in enumerate(aba["blocos"]):
@@ -324,6 +339,14 @@ def gerar(raiz: Path, destino: Path) -> list[str]:
         dados.update(repositorio=oda["repositorio"], url_repositorio=catalogo["repositorios"][oda["repositorio"]]["url"], commit=catalogo["repositorios"][oda["repositorio"]]["commit"], minutos=oda["minutos"])
         pasta = destino / ("oda-criar" if arquivo == guia else arquivo.parent.name)
         pasta.mkdir(parents=True, exist_ok=True)
+        figuras = figuras_usadas(dados)
+        faltando = [f for f in figuras if not (arquivo.parent / f).is_file()]
+        if faltando:
+            erros += [f"{arquivo.relative_to(raiz)}: figura {f} não encontrada." for f in faltando]
+            continue
+        for f in figuras:
+            (pasta / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(arquivo.parent / f, pasta / f)
         (pasta / "index.html").write_text(html_da_oda(preparar(dados)), encoding="utf-8")
     if not erros:
         shutil.copytree(raiz / "motor", destino / "motor", dirs_exist_ok=True)

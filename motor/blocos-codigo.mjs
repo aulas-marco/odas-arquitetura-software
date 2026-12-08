@@ -96,24 +96,39 @@ registrarBloco('editor', (casca, b, ctx) => {
   ]));
 });
 
+export function caminhoFigura(arquivo) {
+  return /^figuras\/[a-z0-9-]+\.svg$/.test(arquivo ?? '') ? arquivo : null;
+}
+
 registrarBloco('diagrama', (casca, b, ctx) => {
   const { doc } = ctx;
   let zoom = 1;
   const area = h(doc, 'div', { class: 'diagrama__area' });
-  const codigo = h(doc, 'pre', { class: 'diagrama__codigo', hidden: true, texto: b.mermaid });
+  const figura = caminhoFigura(b.svg);
+  const apoio = figura
+    ? h(doc, 'p', { class: 'diagrama__leitura', hidden: true, texto: b.leitura })
+    : h(doc, 'pre', { class: 'diagrama__codigo', hidden: true, texto: b.mermaid });
   const aplicarZoom = () => { area.style.transform = `scale(${zoom})`; };
   const quadro = h(doc, 'div', { class: 'diagrama' }, [
     h(doc, 'div', { class: 'diagrama__barra' }, [
       h(doc, 'span', { class: 'diagrama__id', texto: `${b.id_diagrama} · ${b.tipo_diagrama}` }),
-      h(doc, 'button', { type: 'button', class: 'botao', texto: 'Código', onclick: () => { codigo.hidden = !codigo.hidden; } }),
+      h(doc, 'button', { type: 'button', class: 'botao', texto: figura ? 'Leitura' : 'Código', onclick: () => { apoio.hidden = !apoio.hidden; } }),
       h(doc, 'button', { type: 'button', class: 'botao', texto: '− Zoom', onclick: () => { zoom = Math.max(0.5, zoom - 0.2); aplicarZoom(); } }),
       h(doc, 'button', { type: 'button', class: 'botao', texto: '+ Zoom', onclick: () => { zoom = Math.min(2.4, zoom + 0.2); aplicarZoom(); } }),
       h(doc, 'button', { type: 'button', class: 'botao', texto: 'Tela cheia', onclick: () => quadro.requestFullscreen?.().catch(() => {}) }),
     ]),
     h(doc, 'div', { class: 'diagrama__janela' }, [area]),
-    codigo,
+    apoio,
   ]);
   casca.append(h(doc, 'p', { class: 'diagrama__titulo', texto: b.titulo }), quadro);
+  if (figura) {
+    const img = h(doc, 'img', { class: 'diagrama__figura', src: figura, alt: b.titulo });
+    img.addEventListener('error', () => {
+      area.replaceChildren(h(doc, 'p', { class: 'bloco-erro', texto: 'A figura não pôde ser carregada. A leitura textual está disponível no botão Leitura.' }));
+    });
+    area.append(img);
+    return;
+  }
   import(MERMAID).then(async ({ default: mermaid }) => {
     mermaid.initialize({ startOnLoad: false, theme: doc.documentElement.dataset.tema === 'claro' ? 'default' : 'dark', securityLevel: 'strict', htmlLabels: false, flowchart: { htmlLabels: false } });
     const { svg } = await mermaid.render(`mmd-${b.id}`, b.mermaid);

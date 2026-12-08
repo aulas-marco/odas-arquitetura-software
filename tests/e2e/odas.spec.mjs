@@ -48,13 +48,13 @@ test('oda-03: o terminal simulado reproduz o NOT_FOUND do gRPC', async ({ page }
   await expect(painel.locator('.terminal__tela').nth(1)).toContainText('NOT_FOUND');
 });
 
-const DIAGRAMAS_CONCEITOS = { 'oda-03': 1, 'oda-04': 1, 'oda-05': 1, 'oda-06': 1, 'oda-07': 1, 'oda-08': 2, 'oda-09': 3, 'oda-10': 1, 'oda-11': 1, 'oda-12': 3, 'oda-13': 2 };
+const DIAGRAMAS_CONCEITOS = { 'oda-03': 1, 'oda-04': 1, 'oda-05': 1, 'oda-06': 1, 'oda-07': 1, 'oda-08': 2, 'oda-09': 3, 'oda-10': 1, 'oda-11': 2, 'oda-12': 3, 'oda-13': 2 };
 
 for (const [oda, quantidade] of Object.entries(DIAGRAMAS_CONCEITOS)) {
   test(`${oda}: os diagramas da aba Conceitos viram SVG`, async ({ page }) => {
     await page.goto(`/${oda}/#conceitos`);
     const painel = page.locator('#painel-conceitos');
-    await expect(painel.locator('.diagrama__area svg')).toHaveCount(quantidade, { timeout: 15000 });
+    await expect(painel.locator('.diagrama__area > svg, .diagrama__area > img')).toHaveCount(quantidade, { timeout: 15000 });
     await expect(painel.locator('.bloco-erro')).toHaveCount(0);
   });
 }
@@ -140,4 +140,14 @@ test('oda-12: o terminal simulado reproduz o desvio de evt-202 para a DLQ', asyn
   await campo.fill('python demo_dlq.py');
   await campo.press('Enter');
   await expect(painel.locator('.terminal__tela').nth(2)).toContainText('na DLQ: 1');
+});
+
+test('oda-11: a topologia em SVG carrega e oferece a leitura textual', async ({ page }) => {
+  await page.goto('/oda-11/#conceitos');
+  const painel = page.locator('#painel-conceitos');
+  const figura = painel.locator('img.diagrama__figura').first();
+  await expect(figura).toBeVisible();
+  expect(await figura.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  await painel.getByRole('button', { name: 'Leitura' }).first().click();
+  await expect(painel.locator('.diagrama__leitura').first()).toContainText('nenhuma chamada sai da máquina');
 });

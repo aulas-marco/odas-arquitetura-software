@@ -16,6 +16,7 @@ Portal publicado: <https://aulas-marco.github.io/odas-arquitetura-software/>
 | --- | --- |
 | `codigo/` | Programas Python executados nos Laboratórios. Os das ODAs 01, 02, 05, 06, 07 e 09 usam só a biblioteca padrão. Os das ODAs 03 e 04 declaram as bibliotecas em `requirements.txt`. As ODAs 11 e 12 usam o Moto, que simula as APIs da AWS dentro do Python sem conta na nuvem. As ODAs 08, 10 e 13 usam Docker, com saída emulada para quem não tem Docker, e a ODA 13 usa também kind e kubectl |
 | `odas/<oda>/oda.yml` | Conteúdo de cada ODA, organizado em quatro abas de blocos |
+| `odas/<oda>/figuras/` | Figuras de arquitetura em SVG, cada uma gerada por um roteiro Python com `scripts/figuras_svg.py`. O bloco `diagrama` aceita `svg: figuras/<nome>.svg` com `leitura` no lugar de `mermaid` |
 | `catalogo/odas.yml` | Catálogo das ODAs, com módulo, tempo, fontes no material oficial e commit de referência do código |
 | `docs/` | Página mestre, Módulo 0 e página de rastreabilidade, publicadas com MkDocs Material |
 | `motor/` | Aplicação em JavaScript, sem dependências, que monta cada ODA a partir dos dados |

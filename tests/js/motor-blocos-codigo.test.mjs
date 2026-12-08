@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepararLinhas, rotuloEditor, linkNoGithub, temCaminhoSimples } from '../../motor/blocos-codigo.mjs';
+import { prepararLinhas, rotuloEditor, linkNoGithub, temCaminhoSimples, caminhoFigura } from '../../motor/blocos-codigo.mjs';
 
 test('prepararLinhas numera, destaca e associa anotações', () => {
   const r = prepararLinhas(['a', 'b', 'c'], [2], [{ linha: 3, texto: 'x' }, { linha: 1, texto: 'y' }]);
@@ -33,4 +33,12 @@ test('temCaminhoSimples recusa caminhos anotados, que não existem no commit', (
   assert.equal(temCaminhoSimples({ caminho: 'src/app/App.tsx' }), true);
   assert.equal(temCaminhoSimples({ caminho: 'token.py (novo, só para o teste)' }), false);
   assert.equal(temCaminhoSimples({ caminho: 'RateLimitingExtensions.cs, AuthEndpoints.cs' }), false);
+});
+
+test('caminhoFigura aceita só SVG da pasta figuras da ODA', () => {
+  assert.equal(caminhoFigura('figuras/topologia.svg'), 'figuras/topologia.svg');
+  assert.equal(caminhoFigura('../figuras/x.svg'), null);
+  assert.equal(caminhoFigura('figuras/x.png'), null);
+  assert.equal(caminhoFigura('https://exemplo.com/figuras/x.svg'), null);
+  assert.equal(caminhoFigura(undefined), null);
 });
