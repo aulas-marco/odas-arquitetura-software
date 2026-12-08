@@ -636,7 +636,7 @@ abas:
         explicacao: Por isso cada programa começa do zero e produz sempre a mesma saída.
       - texto: Numa conta da AWS criada para o aluno.
         correta: false
-        explicacao: Nenhuma chamada sai da máquina, porque as credenciais usadas são falsas.
+        explicacao: O Moto responde dentro do processo sem chamar a AWS. As credenciais de ambiente.py são falsas de propósito.
       - texto: Num contêiner Docker iniciado pelo programa.
         correta: false
         explicacao: O Moto roda como biblioteca dentro do processo, sem Docker.
