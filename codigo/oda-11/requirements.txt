@@ -1,0 +1,5 @@
+# Bibliotecas das ODAs 11 e 12 (mesmo arquivo nas duas pastas), com versões fixas para que as saídas sejam iguais às das ODAs.
+# O Moto simula a API da AWS dentro do próprio processo Python: sem conta, sem cartão e sem Docker.
+moto[dynamodb,s3,secretsmanager,sns,sqs,ssm]==5.2.7
+boto3==1.44.20
+botocore==1.44.20
