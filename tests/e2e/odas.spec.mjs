@@ -48,7 +48,7 @@ test('oda-03: o terminal simulado reproduz o NOT_FOUND do gRPC', async ({ page }
   await expect(painel.locator('.terminal__tela').nth(1)).toContainText('NOT_FOUND');
 });
 
-const DIAGRAMAS_CONCEITOS = { 'oda-03': 1, 'oda-04': 1, 'oda-05': 1, 'oda-06': 1, 'oda-07': 1, 'oda-08': 2, 'oda-09': 3, 'oda-10': 1, 'oda-11': 2, 'oda-12': 3, 'oda-13': 2 };
+const DIAGRAMAS_CONCEITOS = { 'oda-03': 1, 'oda-04': 1, 'oda-05': 1, 'oda-06': 1, 'oda-07': 1, 'oda-08': 2, 'oda-09': 3, 'oda-10': 1, 'oda-11': 2, 'oda-12': 4, 'oda-13': 3 };
 
 for (const [oda, quantidade] of Object.entries(DIAGRAMAS_CONCEITOS)) {
   test(`${oda}: os diagramas da aba Conceitos viram SVG`, async ({ page }) => {

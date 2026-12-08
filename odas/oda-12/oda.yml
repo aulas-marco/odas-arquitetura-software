@@ -123,13 +123,31 @@ abas:
     - rotulo: Pasta codigo/oda-12 no GitHub
       url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-12
   - tipo: conceito
+    titulo: Topologia do laboratório
+    texto: Os três programas desta ODA montam a topologia da figura abaixo num único processo Python. Assim como na ODA 11,
+      o Moto simula em memória os serviços da figura sem que nenhuma chamada chegue à AWS real. O Moto não executa funções
+      sem Docker. Por isso o arquivo `gatilho.py` lê cada fila e chama a função correspondente, papel que na AWS cabe ao próprio
+      serviço Lambda.
+  - tipo: diagrama
+    id: D-01
+    tipo_diagrama: Topologia
+    titulo: O que a ODA 12 monta no seu computador
+    svg: figuras/topologia.svg
+    leitura: Tudo roda num único processo Python no computador do aluno. Na primeira linha, o bucket hospital-laudos do S3
+      publica um aviso de objeto criado na fila hospital-laudos-recebidos. O gatilho.py entrega o aviso à função registrar_laudo,
+      que grava na tabela hospital-controle-laudos. Nas linhas de baixo, o tópico hospital-resultados-disponiveis do SNS copia
+      cada evento para as filas hospital-faturamento e hospital-notificacao. Cada fila aciona a própria função, que grava
+      na tabela hospital-cobrancas ou na tabela hospital-avisos. Depois de três recebimentos sem sucesso, a fila de Faturamento
+      move a mensagem para a fila hospital-faturamento-dlq. Filas, tópico, bucket e tabelas são simulados pelo Moto em memória.
+      O gatilho.py e as funções são código Python dos programas e fazem o papel do serviço Lambda.
+  - tipo: conceito
     titulo: Função acionada por evento
     texto: Uma função é a unidade de execução do modelo de função como serviço. A equipe entrega o código de um tratador como
       `lambda_handler(event, context)` no AWS Lambda. Ela também declara qual evento o aciona, que pode ser um arquivo novo
       no bucket, uma mensagem na fila ou uma mensagem num tópico. O provedor cria a execução quando o evento chega, sem réplica
       ociosa nem processo vivo entre duas chamadas. Por isso o estado da função fica num serviço gerenciado como o DynamoDB.
   - tipo: diagrama
-    id: D-01
+    id: D-02
     tipo_diagrama: Fluxo
     titulo: Um laudo enviado aciona a função
     mermaid: "flowchart LR\n    R[\"Resultados<br/>envia o laudo\"] --> B[\"bucket S3<br/>hospital-laudos\"]\n    B -->|aviso\
@@ -212,7 +230,7 @@ abas:
       As filas de Faturamento e de Notificação assinam o tópico e guardam cada uma a própria cópia do evento para acionar
       a própria função. O SNS embrulha o evento num envelope cujo campo `Message` traz o texto publicado por Resultados.
   - tipo: diagrama
-    id: D-02
+    id: D-03
     tipo_diagrama: Fluxo
     titulo: Fan-out do tópico para duas filas
     mermaid: "flowchart LR\n    R[\"Resultados\"] --> S[\"tópico SNS<br/>hospital-resultados-disponiveis\"]\n    S --> QF[\"\
@@ -293,7 +311,7 @@ abas:
     - linha: 33
       texto: A política fica na configuração da fila de Faturamento.
   - tipo: diagrama
-    id: D-03
+    id: D-04
     tipo_diagrama: Fluxo
     titulo: Do terceiro recebimento sem sucesso à DLQ
     mermaid: "flowchart TB\n    A[\"evt-202 sem exam_id\"] --> B[\"recebimentos 1, 2 e 3<br/>a função falha\"]\n    B -->\
