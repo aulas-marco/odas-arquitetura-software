@@ -118,7 +118,7 @@ abas:
     - rotulo: 'Módulo 0: preparação do Docker'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/docker/
     - rotulo: Pasta codigo/oda-08 no GitHub
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-08
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-08
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
@@ -160,7 +160,7 @@ abas:
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
     - rotulo: Pasta codigo/oda-08 no GitHub
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-08
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-08
   - tipo: conceito
     titulo: Percurso de uma consulta pela borda
     texto: O portal parceiro e o atendimento presencial chamam a rota pública `/hospital/elegibilidades` na porta 18000, onde
@@ -187,7 +187,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-08/elegibilidade/app.py
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `elegibilidade/app.py` é o serviço de Elegibilidade escrito com FastAPI. O dicionário `BENEFICIARIOS`
       guarda os dados sintéticos e o motivo da inelegibilidade do beneficiário B-002.
     inicio: 16
@@ -209,7 +209,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-08/compose.yml
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `compose.yml` declara os cinco contêineres do laboratório. As duas variáveis abaixo desligam o banco
       de configuração do Kong e indicam o arquivo declarativo que ele deve ler.
     inicio: 35
@@ -247,7 +247,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-08/elegibilidade/app.py
-    commit: e85a437
+    commit: d57725e
     contexto: Em `elegibilidade/app.py`, cada resposta informa no cabeçalho `X-Instancia` qual instância atendeu a chamada.
       O script do Laboratório usa esse cabeçalho para identificar o *target* escolhido pelo Kong.
     inicio: 48
@@ -308,7 +308,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-08/verificar_borda.py
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `verificar_borda.py` é o script do Laboratório que percorre sete verificações da borda usando só a
       biblioteca padrão do Python. O trecho abaixo monta o `traceparent` e consulta o *trace* na API HTTP do Jaeger.
     inicio: 103
@@ -612,7 +612,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-08/kong/kong.yml
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `kong/kong.yml` é a configuração declarativa do Kong. O trecho declara os dois consumidores com as
       chaves didáticas e o *plugin* `key-auth`, que exige a chave no cabeçalho `apikey`.
     inicio: 39
@@ -643,7 +643,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-08/kong/kong.yml
-    commit: e85a437
+    commit: d57725e
     contexto: Ainda em `kong/kong.yml`, o *plugin* `correlation-id` define o cabeçalho de correlação e o comportamento quando
       o consumidor não envia um valor.
     inicio: 61
@@ -677,7 +677,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-08/kong/kong.yml
-    commit: e85a437
+    commit: d57725e
     contexto: Ainda em `kong/kong.yml`, o *plugin* `rate-limiting` declara a cota de chamadas por segundo para cada consumidor
       autenticado.
     inicio: 53
@@ -709,7 +709,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-08/kong/kong.yml
-    commit: e85a437
+    commit: d57725e
     contexto: Ainda em `kong/kong.yml`, o *upstream* `elegibilidade-upstream` declara o algoritmo de balanceamento, a verificação
       de saúde passiva e os dois *targets*.
     inicio: 7
@@ -748,7 +748,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-08/elegibilidade/app.py
-    commit: e85a437
+    commit: d57725e
     contexto: Em `elegibilidade/app.py`, a rota administrativa `POST /falhar` existe só para a demonstração e coloca a instância
       em falha. O `compose.yml` publica essa rota no computador apenas para a instância `b`, pela porta 18102.
     inicio: 57
@@ -800,7 +800,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-08/kong/kong.yml
-    commit: e85a437
+    commit: d57725e
     contexto: Ainda em `kong/kong.yml`, o *plugin* `opentelemetry` envia os *spans* do Kong ao Collector e propaga o contexto
       de rastreamento no formato W3C.
     inicio: 67

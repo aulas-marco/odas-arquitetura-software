@@ -1,0 +1,650 @@
+id: '12'
+titulo: Funções disparadas por eventos com Moto
+abas:
+- id: objetivo
+  titulo: Objetivo
+  blocos:
+  - tipo: legenda
+    texto: Esta ODA liga filas, tópicos e tabelas da AWS a funções Python que reagem a eventos da plataforma hospitalar, com
+      as APIs simuladas pela biblioteca Moto. A atividade dura 25 minutos, com 2 minutos nesta aba e 8 na aba Conceitos, 12
+      no Laboratório e 3 na Verificação.
+  - tipo: glossario
+    texto: Os termos abaixo aparecem nas abas desta ODA na ordem em que surgem. Cada aba repete a explicação do termo no primeiro
+      uso, porque o aluno pode abrir qualquer aba diretamente.
+    itens:
+    - termo: Função como serviço
+      definicao: Modelo em que a equipe entrega só o código de um tratador e declara o evento que o aciona, enquanto o provedor
+        cria a execução quando o evento chega e cobra pelo tempo usado. O nome em inglês é *Function as a Service*, oferecido
+        na AWS pelo serviço AWS Lambda.
+      referencia:
+        rotulo: Material oficial · Serviços gerenciados e funções
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#servicos-gerenciados-e-funcoes
+    - termo: lambda_handler(event, context)
+      definicao: Assinatura do tratador que o AWS Lambda chama a cada evento. O parâmetro `event` traz o evento recebido,
+        como as mensagens de uma fila, enquanto `context` traz dados da execução como o nome da função.
+    - termo: Gatilho e mapeamento de origem de eventos
+      definicao: Ligação declarada entre uma fila e uma função, chamada em inglês de *event source mapping*. Na AWS o serviço
+        Lambda lê a fila, monta o evento e chama a função. Nesta ODA o arquivo `gatilho.py` faz esse papel na própria máquina
+        do aluno.
+      referencia:
+        rotulo: Material oficial · O gatilho entre a fila e a função
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#o-gatilho-entre-a-fila-e-a-funcao
+    - termo: Notificação do S3
+      definicao: Aviso que o bucket publica num destino configurado, como uma fila do SQS, quando um objeto é criado. O aviso
+        descreve o bucket e a chave do objeto, sem o conteúdo do arquivo.
+    - termo: Fila do SQS
+      definicao: Fila gerenciada do Amazon SQS que guarda mensagens até que um consumidor as receba e apague. Uma mensagem
+        recebida e não apagada volta a ficar disponível.
+    - termo: Prazo de visibilidade
+      definicao: Tempo em que uma mensagem recebida fica escondida dos outros consumidores. Se o consumidor não apagar a mensagem
+        nesse prazo, ela volta à fila para nova entrega.
+    - termo: Tópico do SNS e assinatura
+      definicao: O tópico do Amazon SNS recebe uma publicação e entrega uma cópia a cada assinante. Nesta ODA os assinantes
+        são as filas de Faturamento e de Notificação.
+    - termo: Fan-out
+      definicao: Entrega de um mesmo evento a vários consumidores independentes, cada um com a própria fila.
+      referencia:
+        rotulo: Material oficial · Fila, tópico e log distribuído
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#fila-topico-e-log-distribuido
+    - termo: Política de reenvio e maxReceiveCount
+      definicao: Configuração da fila que define quantas vezes uma mensagem pode ser recebida sem sucesso. Atingido o limite
+        `maxReceiveCount`, o SQS move a mensagem para a DLQ.
+    - termo: Dead-letter queue
+      definicao: Fila que guarda as mensagens que não puderam seguir o fluxo normal. A sigla usada no material é DLQ.
+      referencia:
+        rotulo: Material oficial · Dead-letter queue como registro de falhas
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas
+    - termo: Moto
+      definicao: Biblioteca Python de código aberto que simula as APIs da AWS dentro do próprio processo. O código usa a biblioteca
+        `boto3` como faria na AWS, sem conta, sem cartão de crédito e sem Docker.
+      referencia:
+        rotulo: Material oficial · Emulador local da AWS
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#emulador-local-da-aws
+  - tipo: conceito
+    titulo: Caso hospitalar desta ODA
+    texto: Na plataforma da rede hospitalar fictícia usada no curso, o serviço Resultados envia o laudo de cada exame a um
+      bucket do S3. Uma função registra o laudo numa tabela de controle sem que ninguém a chame diretamente. Quando o resultado
+      fica disponível, Resultados publica um evento num tópico do SNS do qual Faturamento e Notificação recebem cada um a
+      própria cópia numa fila. Um evento fora do contrato termina numa dead-letter queue depois de três recebimentos sem sucesso.
+  - tipo: checklist
+    titulo: Ao concluir, você poderá
+    itens:
+    - Acompanhar um laudo desde o envio ao bucket até o registro gravado pela função na tabela de controle.
+    - Explicar o papel do gatilho que lê a fila, chama a função e apaga a mensagem só depois do sucesso.
+    - Reconhecer o aviso de teste do S3 e a chave codificada como numa URL dentro do aviso.
+    - Descrever como o tópico do SNS entrega uma cópia do evento a cada fila assinante.
+    - Explicar por que a fila de Notificação guardou os eventos enquanto a função estava fora do ar.
+    - Relacionar a política de reenvio da fila ao desvio do evento inválido para a DLQ.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🧭 Como ter o código na sua máquina
+    texto: O código desta ODA está na pasta `codigo/oda-12/` do repositório `odas-arquitetura-software`, que quem concluiu
+      o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. Os programas usam as bibliotecas `moto` e
+      `boto3`, instaladas com `pip install -r requirements.txt` num ambiente virtual. O arquivo `requirements.txt` é idêntico
+      ao da ODA 11, de modo que o ambiente virtual criado na ODA 11 serve também aqui. Não é preciso conta na AWS nem Docker.
+    links:
+    - rotulo: 'Módulo 0: preparação do ambiente'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
+    - rotulo: Pasta codigo/oda-12 no GitHub
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-12
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do Módulo 6 cobertas por esta ODA e às seções do Módulo 5 que ela retoma. A página
+      Padrões e decisões mostra os mesmos trechos de código com a saída de cada programa.
+    links:
+    - rotulo: Material oficial · Serviços gerenciados e funções
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#servicos-gerenciados-e-funcoes
+    - rotulo: Material oficial · Funções disparadas por eventos em código
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#funcoes-disparadas-por-eventos-em-codigo
+    - rotulo: Material oficial · O gatilho entre a fila e a função
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#o-gatilho-entre-a-fila-e-a-funcao
+    - rotulo: Material oficial · Um evento para várias filas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#um-evento-para-varias-filas
+    - rotulo: Material oficial · Nova tentativa e DLQ declaradas na fila
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#nova-tentativa-e-dlq-declaradas-na-fila
+    - rotulo: Material oficial · Emulador local da AWS
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#emulador-local-da-aws
+    - rotulo: Material oficial · Dead-letter queue como registro de falhas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas
+- id: conceitos
+  titulo: Conceitos
+  blocos:
+  - tipo: legenda
+    texto: Esta aba retoma os conceitos do Módulo 6 usados no laboratório e associa cada conceito a um trecho do código. As
+      saídas dos programas aparecem no Laboratório.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📂 Onde está o código
+    texto: Os arquivos desta aba ficam em `codigo/oda-12/` no repositório `odas-arquitetura-software`. O botão Ver no GitHub
+      de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
+      localiza qualquer arquivo pelo caminho exibido no trecho.
+    links:
+    - rotulo: Pasta codigo/oda-12 no GitHub
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-12
+  - tipo: conceito
+    titulo: Função acionada por evento
+    texto: Uma função é a unidade de execução do modelo de função como serviço. A equipe entrega o código de um tratador como
+      `lambda_handler(event, context)` no AWS Lambda. Ela também declara qual evento o aciona, que pode ser um arquivo novo
+      no bucket, uma mensagem na fila ou uma mensagem num tópico. O provedor cria a execução quando o evento chega, sem réplica
+      ociosa nem processo vivo entre duas chamadas. Por isso o estado da função fica num serviço gerenciado como o DynamoDB.
+  - tipo: diagrama
+    id: D-01
+    tipo_diagrama: Fluxo
+    titulo: Um laudo enviado aciona a função
+    mermaid: "flowchart LR\n    R[\"Resultados<br/>envia o laudo\"] --> B[\"bucket S3<br/>hospital-laudos\"]\n    B -->|aviso\
+      \ de objeto criado| Q[\"fila SQS<br/>hospital-laudos-recebidos\"]\n    Q -->|gatilho| F[\"função<br/>registrar_laudo\"\
+      ]\n    F --> T[\"tabela DynamoDB<br/>hospital-controle-laudos\"]"
+  - tipo: conceito
+    titulo: O gatilho entre a fila e a função
+    texto: Na AWS quem lê a fila e chama a função é o próprio serviço Lambda, por meio do mapeamento de origem de eventos.
+      A equipe declara apenas a fila, a função e o tamanho do lote. O Moto simula S3, SQS, SNS e DynamoDB sem executar funções
+      quando não há Docker. Por isso o arquivo `gatilho.py` faz o papel do mapeamento, que recebe um lote e monta o evento
+      no formato da AWS. Ele chama a função e apaga a mensagem só quando a função termina sem erro.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-12/gatilho.py
+    commit: d57725e
+    contexto: O arquivo `gatilho.py` reproduz uma rodada do mapeamento de origem de eventos. A função `acionar` recebe até
+      dez mensagens e chama a função uma vez por mensagem.
+    inicio: 19
+    linhas:
+    - 'def acionar(fila_url, funcao, nome, lote=10):'
+    - '    """Uma rodada do mapeamento: apaga a mensagem só se a função terminar sem erro."""'
+    - '    sqs = boto3.client("sqs")'
+    - '    recebidas = sqs.receive_message(QueueUrl=fila_url, MaxNumberOfMessages=lote,'
+    - '                                    MessageSystemAttributeNames=["ApproximateReceiveCount"]).get("Messages", [])'
+    - '    resultados = []'
+    - '    for m in recebidas:'
+    - '        evento = {"Records": [{"messageId": m["MessageId"], "body": m["Body"], "eventSource": "aws:sqs",'
+    - '                               "attributes": m["Attributes"]}]}'
+    - '        try:'
+    - '            funcao(evento, Contexto(nome))'
+    - '            sqs.delete_message(QueueUrl=fila_url, ReceiptHandle=m["ReceiptHandle"])'
+    - '            resultados.append(("ok", m, None))'
+    - '        except Exception as erro:  # a mensagem volta à fila quando o prazo de visibilidade acaba'
+    - '            resultados.append(("falha", m, erro))'
+    - '    return resultados'
+    anotacoes:
+    - linha: 22
+      texto: Recebe um lote de mensagens com o número de recebimentos de cada uma.
+    - linha: 26
+      texto: Monta o evento no formato que o AWS Lambda entrega à função.
+    - linha: 30
+      texto: A mensagem só é apagada depois que a função termina sem erro.
+    - linha: 32
+      texto: Na falha, a mensagem volta à fila quando o prazo de visibilidade acaba.
+  - tipo: conceito
+    titulo: O aviso do S3 dentro da mensagem
+    texto: A notificação do S3 descreve o bucket e a chave do objeto criado e chega à função dentro do corpo de uma mensagem
+      da fila. Dois detalhes do aviso real aparecem na saída do laboratório. O S3 envia o aviso de teste `s3:TestEvent` quando
+      a notificação é configurada, um aviso que não traz `Records`. A função decodifica com `unquote_plus` a chave do objeto,
+      que chega codificada como numa URL, antes de gravar o registro.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-12/funcoes/registrar_laudo.py
+    commit: d57725e
+    contexto: O arquivo `funcoes/registrar_laudo.py` é a função que registra cada laudo. O nome da tabela chega por variável
+      de ambiente, de modo que o mesmo código roda em qualquer conta.
+    inicio: 15
+    linhas:
+    - 'def lambda_handler(event, context):'
+    - '    tabela = boto3.resource("dynamodb").Table(os.environ["TABELA_LAUDOS"])'
+    - '    registrados = 0'
+    - '    for record in event.get("Records", []):'
+    - '        aviso_s3 = json.loads(record["body"])'
+    - '        for r in aviso_s3.get("Records", []):'
+    - '            chave = unquote_plus(r["s3"]["object"]["key"])  # o S3 codifica a chave no aviso, como numa URL'
+    - '            tabela.put_item(Item={"chave": chave, "bucket": r["s3"]["bucket"]["name"],'
+    - '                                  "tamanho": r["s3"]["object"]["size"], "status": "registrado"})'
+    - '            registrados += 1'
+    - '    return {"statusCode": 200, "registrados": registrados}'
+    anotacoes:
+    - linha: 16
+      texto: O nome da tabela vem da configuração da função.
+    - linha: 20
+      texto: O aviso de teste não tem Records e é ignorado.
+    - linha: 21
+      texto: A chave laudos%2FE-101.txt volta a ser laudos/E-101.txt.
+  - tipo: conceito
+    titulo: Um evento para várias filas
+    texto: O fan-out do Módulo 5 aparece aqui com serviços gerenciados. Resultados publica uma vez no tópico SNS `hospital-resultados-disponiveis`.
+      As filas de Faturamento e de Notificação assinam o tópico e guardam cada uma a própria cópia do evento para acionar
+      a própria função. O SNS embrulha o evento num envelope cujo campo `Message` traz o texto publicado por Resultados.
+  - tipo: diagrama
+    id: D-02
+    tipo_diagrama: Fluxo
+    titulo: Fan-out do tópico para duas filas
+    mermaid: "flowchart LR\n    R[\"Resultados\"] --> S[\"tópico SNS<br/>hospital-resultados-disponiveis\"]\n    S --> QF[\"\
+      fila<br/>hospital-faturamento\"]\n    S --> QN[\"fila<br/>hospital-notificacao\"]\n    QF -->|gatilho| FF[\"função faturamento\"\
+      ]\n    QN -->|gatilho| FN[\"função notificacao\"]"
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-12/funcoes/consumidores.py
+    commit: d57725e
+    contexto: O arquivo `funcoes/consumidores.py` tem as funções de Faturamento e de Notificação. O trecho abre o envelope
+      do SNS, confere os campos obrigatórios e grava a cobrança.
+    inicio: 15
+    linhas:
+    - 'def abrir_envelope(record):'
+    - '    envelope = json.loads(record["body"])'
+    - '    evento = json.loads(envelope["Message"])'
+    - '    faltando = [c for c in CAMPOS if c not in evento]'
+    - '    if faltando:'
+    - '        raise ValueError(f"campo obrigatório ausente: {'', ''.join(faltando)}")'
+    - '    return evento'
+    - ''
+    - ''
+    - 'def faturamento(event, context):'
+    - '    tabela = boto3.resource("dynamodb").Table(os.environ["TABELA_FATURAMENTO"])'
+    - '    for record in event["Records"]:'
+    - '        evento = abrir_envelope(record)'
+    - '        tabela.put_item(Item={"event_id": evento["event_id"], "exam_id": evento["exam_id"], "valor_centavos": 4500})'
+    anotacoes:
+    - linha: 17
+      texto: O campo Message do envelope traz o evento publicado por Resultados.
+    - linha: 20
+      texto: Um campo obrigatório ausente faz a função terminar com erro.
+    - linha: 28
+      texto: Faturamento grava a cobrança na própria tabela.
+  - tipo: comparativo
+    colunas:
+    - Log do Kafka no Módulo 5
+    - Filas gerenciadas nesta ODA
+    linhas:
+    - dimensao: Quem guarda a posição de leitura
+      valores:
+      - O grupo de consumidores, pelo offset confirmado
+      - A fila, que apaga a mensagem processada
+    - dimensao: Como cada consumidor recebe o evento
+      valores:
+      - Cada grupo lê o tópico inteiro
+      - O SNS entrega uma cópia a cada fila assinante
+    - dimensao: Onde fica a mensagem que falha sempre
+      valores:
+      - Num tópico de DLQ gravado pelo consumidor
+      - Na DLQ declarada na política de reenvio da fila
+    - dimensao: Quem opera o intermediário
+      valores:
+      - A equipe que sobe o broker
+      - O provedor
+  - tipo: conceito
+    titulo: Nova tentativa e DLQ declaradas na fila
+    texto: No SQS a dead-letter queue do Módulo 5 passa a ser configuração da fila. A política de reenvio diz quantas vezes
+      uma mensagem pode ser recebida sem sucesso antes de ir para a DLQ. Nenhum laço de nova tentativa aparece no código da
+      função. Como a entrega é pelo menos uma vez, a mesma mensagem pode chegar mais de uma vez à função, que precisa tolerar
+      a repetição.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-12/demo_dlq.py
+    commit: d57725e
+    contexto: O arquivo `demo_dlq.py` cria a DLQ e declara a política de reenvio da fila de Faturamento. O prazo de visibilidade
+      zero faz a mensagem voltar logo à fila depois de cada falha.
+    inicio: 31
+    linhas:
+    - '    dlq_url, dlq_arn = criar_fila("hospital-faturamento-dlq")'
+    - '    politica = {"deadLetterTargetArn": dlq_arn, "maxReceiveCount": str(MAXIMO_DE_RECEBIMENTOS)}'
+    - '    fila_url, fila_arn = criar_fila("hospital-faturamento", VisibilityTimeout=0, RedrivePolicy=json.dumps(politica))'
+    anotacoes:
+    - linha: 31
+      texto: A DLQ é uma fila comum.
+    - linha: 32
+      texto: Depois de 3 recebimentos sem sucesso, a mensagem vai para a DLQ.
+    - linha: 33
+      texto: A política fica na configuração da fila de Faturamento.
+  - tipo: diagrama
+    id: D-03
+    tipo_diagrama: Fluxo
+    titulo: Do terceiro recebimento sem sucesso à DLQ
+    mermaid: "flowchart TB\n    A[\"evt-202 sem exam_id\"] --> B[\"recebimentos 1, 2 e 3<br/>a função falha\"]\n    B -->\
+      \ C[\"maxReceiveCount 3 atingido\"]\n    C --> D[\"o SQS move a mensagem<br/>para hospital-faturamento-dlq\"]"
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções usadas nesta aba.
+    links:
+    - rotulo: Material oficial · Serviços gerenciados e funções
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#servicos-gerenciados-e-funcoes
+    - rotulo: Material oficial · O gatilho entre a fila e a função
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#o-gatilho-entre-a-fila-e-a-funcao
+    - rotulo: Material oficial · Um evento para várias filas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#um-evento-para-varias-filas
+    - rotulo: Material oficial · Nova tentativa e DLQ declaradas na fila
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#nova-tentativa-e-dlq-declaradas-na-fila
+    - rotulo: Material oficial · Fila, tópico e log distribuído
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#fila-topico-e-log-distribuido
+    - rotulo: Material oficial · Entrega pelo menos uma vez e idempotência
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#entrega-pelo-menos-uma-vez-e-idempotencia
+    - rotulo: Material oficial · Dead-letter queue como registro de falhas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas
+- id: laboratorio
+  titulo: Laboratório
+  blocos:
+  - tipo: legenda
+    texto: O Laboratório executa três programas que usam as bibliotecas `moto` e `boto3`. Nenhum arquivo precisa ser alterado
+      durante os 12 minutos previstos para a aba.
+  - tipo: glossario
+    titulo: 📘 Conceitos usados nesta aba
+    texto: Os termos técnicos desta aba estão explicados abaixo na ordem em que aparecem.
+    itens:
+    - termo: Terminal
+      definicao: Programa em que se digitam comandos de texto, chamado PowerShell no Windows e Terminal no macOS e no Linux.
+        O VS Code abre um terminal integrado pelo menu Terminal › Novo Terminal.
+    - termo: Ambiente virtual
+      definicao: Pasta `.venv` com um Python próprio do projeto, onde o `pip` instala as bibliotecas sem afetar o resto da
+        máquina.
+    - termo: Função
+      definicao: Código de um tratador que reage a um evento. Nesta aba as funções são `registrar_laudo`, `faturamento` e
+        `notificacao`.
+    - termo: Gatilho
+      definicao: Ligação entre uma fila e uma função, feita na AWS pelo serviço Lambda e nesta aba pelo arquivo `gatilho.py`.
+    - termo: Fan-out
+      definicao: Entrega de um mesmo evento a várias filas, uma por consumidor.
+    - termo: DLQ
+      definicao: Sigla de *dead-letter queue*, a fila que guarda as mensagens que não puderam seguir o fluxo normal.
+  - tipo: faixa
+    estilo: objetivo
+    problema: Resultados envia laudos e publica eventos de resultado disponível aos quais três capacidades precisam reagir
+      sem que Resultados conheça cada uma delas nem espere por elas.
+    impacto: Uma chamada direta faria a indisponibilidade de Notificação atrasar Faturamento. Um evento fora do contrato repetido
+      sem limite ocuparia a função de Faturamento indefinidamente.
+    mecanismo: Três programas usam S3, SQS, SNS e DynamoDB simulados pelo Moto. O primeiro liga o bucket a uma função por
+      uma fila, o segundo distribui um evento a duas filas e o terceiro declara a política de reenvio com DLQ.
+    comprovacao: A tabela de controle termina com o laudo E-101 no status registrado. A fila de Notificação guarda dois eventos
+      enquanto a função está parada e depois os processa. O evento evt-202 termina na DLQ enquanto os exames E-201 e E-203
+      são cobrados por Faturamento.
+  - tipo: passos
+    itens:
+    - titulo: Abrir o terminal na pasta da ODA
+      texto: No VS Code, abra a pasta `odas-arquitetura-software` pelo menu Arquivo › Abrir Pasta e abra um terminal pelo
+        menu Terminal › Novo Terminal. Em seguida atualize o repositório e entre na pasta da ODA antes de criar o ambiente
+        virtual e instalar as bibliotecas listadas em `requirements.txt`. No Windows, o comando de ativação é `.venv\Scripts\activate`.
+      editor:
+        rotulo: terminal
+        linhas:
+        - git pull
+        - cd codigo/oda-12
+        - python -m venv .venv
+        - source .venv/bin/activate
+        - pip install -r requirements.txt
+  - tipo: passos
+    itens:
+    - titulo: Enviar um laudo e acionar a função
+      texto: O programa é o alô mundo das funções disparadas por eventos. Resultados envia o laudo do exame E-101 ao bucket,
+        o S3 publica o aviso na fila e o gatilho entrega o aviso à função `registrar_laudo`.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python alo_mundo.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-12
+    comandos:
+    - entrada: python alo_mundo.py
+      saida: "1. Resultados envia o laudo ao bucket\n   objeto laudos/E-101.txt no bucket hospital-laudos\n\n2. O S3 publica\
+        \ um aviso na fila\n   mensagens em hospital-laudos-recebidos: 2\n   s3:TestEvent, aviso de teste enviado quando a\
+        \ notificação foi configurada\n   ObjectCreated:Put, chave no aviso laudos%2FE-101.txt\n\n3. O gatilho aciona a função\
+        \ registrar_laudo\n   execução da função: ok (aviso de teste, ignorado)\n   execução da função: ok (laudo)\n   mensagens\
+        \ em hospital-laudos-recebidos: 0\n\n4. A tabela de controle tem o laudo\n   laudos/E-101.txt  38 bytes  status registrado"
+      origem: executado
+      dica: Envia um laudo e aciona a função pela fila.
+    cenarios:
+    - rotulo: Executar alo_mundo.py
+      comando: python alo_mundo.py
+  - tipo: conceito
+    titulo: Um laudo do bucket à tabela
+    texto: A fila recebeu duas mensagens. A primeira é o aviso de teste `s3:TestEvent` que o S3 envia quando a notificação
+      é configurada, ignorado pela função sem erro. A segunda trouxe a chave codificada como `laudos%2FE-101.txt`, que a função
+      decodificou antes de gravar `laudos/E-101.txt` na tabela de controle. Como a função terminou sem erro nas duas, o gatilho
+      apagou as duas mensagens da fila.
+  - tipo: passos
+    itens:
+    - titulo: Publicar dois eventos para duas filas
+      texto: O programa publica dois eventos no tópico `hospital-resultados-disponiveis`, assinado pelas filas de Faturamento
+        e de Notificação. Em seguida aciona só Faturamento, como se Notificação estivesse fora do ar. Por último aciona Notificação,
+        que encontra os dois eventos guardados na própria fila desde a publicação feita por Resultados.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python demo_fanout.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-12
+    comandos:
+    - entrada: python demo_fanout.py
+      saida: "1. Resultados publica 2 eventos no tópico hospital-resultados-disponiveis\n   evt-001  E-101  P-01\n   evt-002\
+        \  E-102  P-02\n   assinaturas do tópico: 2\n\n2. Cada fila recebeu uma cópia de cada evento\n   hospital-faturamento\
+        \  2 mensagens\n   hospital-notificacao  2 mensagens\n\n3. Notificação está fora do ar, e só Faturamento é acionado\n\
+        \   faturamento processou 2 eventos\n   hospital-faturamento  0 mensagens\n   hospital-notificacao  2 mensagens\n\n\
+        4. Notificação volta e processa o que ficou guardado na própria fila\n   notificacao processou 2 eventos\n   aviso\
+        \ para P-01: O resultado do exame E-101 está disponível.\n   aviso para P-02: O resultado do exame E-102 está disponível.\n\
+        \   cobranças registradas por Faturamento: 2"
+      origem: executado
+      dica: Publica dois eventos e aciona as duas funções em momentos diferentes.
+    cenarios:
+    - rotulo: Executar demo_fanout.py
+      comando: python demo_fanout.py
+  - tipo: conceito
+    titulo: Cada fila no próprio ritmo
+    texto: Cada uma das duas filas assinantes recebeu uma cópia dos dois eventos. Faturamento processou os dois eventos enquanto
+      a fila de Notificação continuou com duas mensagens. Quando a função de Notificação voltou, encontrou os dois eventos
+      na própria fila e gravou os avisos de P-01 e P-02.
+  - tipo: faixa
+    estilo: sucesso
+    texto: Resultados publicou uma única vez e não soube quantas filas assinavam o tópico. A indisponibilidade de Notificação
+      não atrasou a cobrança feita por Faturamento.
+  - tipo: passos
+    itens:
+    - titulo: Enviar um evento inválido à DLQ
+      texto: O programa declara na fila de Faturamento uma política de reenvio com limite de três recebimentos e publica três
+        eventos. Como o evento `evt-202` chega sem `exam_id`, o gatilho roda em rodadas sucessivas até a fila de Faturamento
+        esvaziar.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python demo_dlq.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-12
+    comandos:
+    - entrada: python demo_dlq.py
+      saida: "Fila hospital-faturamento: até 3 recebimentos, depois hospital-faturamento-dlq\nResultados publicou 3 eventos:\
+        \ evt-201, evt-202 sem exam_id, evt-203\n\nRodada 1 do gatilho\n   evt-201  recebimento 1  cobrança registrada\n \
+        \  evt-202  recebimento 1  falha: campo obrigatório ausente: exam_id\n   evt-203  recebimento 1  cobrança registrada\n\
+        \   na fila: 1   na DLQ: 0\nRodada 2 do gatilho\n   evt-202  recebimento 2  falha: campo obrigatório ausente: exam_id\n\
+        \   na fila: 1   na DLQ: 0\nRodada 3 do gatilho\n   evt-202  recebimento 3  falha: campo obrigatório ausente: exam_id\n\
+        \   na fila: 1   na DLQ: 0\nRodada 4 do gatilho\n   nada entregue: a mensagem que atingiu o limite foi movida para\
+        \ a DLQ\n   na fila: 0   na DLQ: 1\n\nCobranças registradas: E-201, E-203\nNa DLQ: {\"event_id\": \"evt-202\", \"\
+        patient_id\": \"P-02\"}"
+      origem: executado
+      dica: Mostra os recebimentos de evt-202 até o desvio para a DLQ.
+    cenarios:
+    - rotulo: Executar demo_dlq.py
+      comando: python demo_dlq.py
+  - tipo: conceito
+    titulo: Três recebimentos e a DLQ
+    texto: Na primeira rodada, evt-201 e evt-203 geraram cobrança e evt-202 falhou. Nas rodadas 2 e 3, só evt-202 voltou e
+      falhou de novo, com o número de recebimentos subindo até 3. Na rodada 4 nada foi entregue, porque o SQS moveu a mensagem
+      para a DLQ ao atingir o limite. A DLQ guardou o corpo original do evento sem o motivo da falha.
+  - tipo: faixa
+    estilo: quebra
+    texto: A DLQ não corrige o evento nem registra o motivo da falha. Sem responsável e alerta, a fila `hospital-faturamento-dlq`
+      passa a guardar cobranças que ninguém examina.
+  - tipo: faixa
+    estilo: erro
+    sintoma: 'O terminal mostra `python: command not found` ou abre a loja da Microsoft.'
+    causa: O Python 3 está instalado com outro nome de comando, comum no macOS, no Linux e em algumas instalações do Windows.
+    correcao: Use `python3 alo_mundo.py` no macOS e no Linux ou `py alo_mundo.py` no Windows.
+  - tipo: faixa
+    estilo: erro
+    sintoma: 'O terminal mostra `ModuleNotFoundError: No module named ''moto''`.'
+    causa: As bibliotecas não foram instaladas ou o ambiente virtual não está ativo neste terminal.
+    correcao: Ative o ambiente virtual com `source .venv/bin/activate`, ou `.venv\Scripts\activate` no Windows, e execute
+      `pip install -r requirements.txt` dentro de `codigo/oda-12`.
+  - tipo: faixa
+    estilo: erro
+    sintoma: O terminal mostra `No such file or directory` ou `can't open file`.
+    causa: O terminal não está na pasta `codigo/oda-12`.
+    correcao: Execute `cd codigo/oda-12` a partir da pasta `odas-arquitetura-software` e repita o comando.
+  - tipo: checklist
+    titulo: Checklist final
+    itens:
+    - Dos dois avisos recebidos pela fila, só o do laudo gerou registro na tabela de controle.
+    - A tabela de controle tem `laudos/E-101.txt` com status registrado.
+    - O tópico `hospital-resultados-disponiveis` tem duas assinaturas e cada fila recebeu dois eventos.
+    - A fila de Notificação guardou os dois eventos enquanto só Faturamento era acionado.
+    - O evento evt-202 falhou em três recebimentos e terminou na DLQ.
+    - Faturamento cobrou E-201 e E-203.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: As seções com código da página Padrões e decisões trazem os mesmos trechos e as saídas desta aba.
+    links:
+    - rotulo: Material oficial · O gatilho entre a fila e a função
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#o-gatilho-entre-a-fila-e-a-funcao
+    - rotulo: Material oficial · Um evento para várias filas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#um-evento-para-varias-filas
+    - rotulo: Material oficial · Nova tentativa e DLQ declaradas na fila
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#nova-tentativa-e-dlq-declaradas-na-fila
+    - rotulo: Material oficial · Emulador local da AWS
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#emulador-local-da-aws
+- id: verificacao
+  titulo: Verificação
+  blocos:
+  - tipo: legenda
+    texto: As perguntas abaixo tratam do conteúdo dos Módulos 5 e 6 do material oficial. Cada alternativa exibe uma explicação
+      depois da escolha.
+  - tipo: quiz
+    perguntas:
+    - enunciado: O que a equipe entrega ao provedor no modelo de função como serviço?
+      alternativas:
+      - texto: O código de um tratador e a declaração do evento que o aciona.
+        correta: true
+        explicacao: O provedor cria a execução quando o evento chega e cobra pelo tempo usado.
+      - texto: Uma máquina virtual com o sistema operacional configurado.
+        correta: false
+        explicacao: Essa é a entrega típica de IaaS, em que a equipe opera o sistema operacional.
+      - texto: Um contêiner que fica em execução à espera de requisições.
+        correta: false
+        explicacao: No modelo de funções não existe réplica ociosa nem processo vivo entre duas chamadas.
+    - enunciado: Por que uma função guarda o estado num serviço gerenciado como o DynamoDB?
+      alternativas:
+      - texto: Porque não existe processo vivo para guardar estado entre duas chamadas.
+        correta: true
+        explicacao: Cada execução nasce com o evento. O estado precisa ficar fora dela.
+      - texto: Porque o AWS Lambda proíbe variáveis em Python.
+        correta: false
+        explicacao: A restrição vem da ausência de processo entre chamadas.
+      - texto: Porque o DynamoDB executa o código da função.
+        correta: false
+        explicacao: O DynamoDB guarda os dados. Quem executa a função é o serviço de funções.
+    - enunciado: Na AWS, quem lê a fila e chama a função?
+      alternativas:
+      - texto: O serviço Lambda, por meio do mapeamento de origem de eventos.
+        correta: true
+        explicacao: A equipe declara a fila, a função e o tamanho do lote.
+      - texto: A própria função, num laço que consulta a fila.
+        correta: false
+        explicacao: A função só recebe o evento já montado, sem consultar a fila.
+      - texto: O bucket do S3, que chama a função a cada mensagem.
+        correta: false
+        explicacao: O S3 publica o aviso na fila lida pelo serviço Lambda.
+    - enunciado: Por que a ODA usa o arquivo gatilho.py?
+      alternativas:
+      - texto: Porque o Moto não executa funções sem Docker e o arquivo faz o papel do mapeamento.
+        correta: true
+        explicacao: Ele recebe um lote, monta o evento no formato da AWS e chama a função.
+      - texto: Porque a AWS exige que cada equipe escreva o próprio leitor de filas.
+        correta: false
+        explicacao: Na AWS o mapeamento de origem de eventos é feito pelo serviço Lambda.
+      - texto: Porque o Moto não simula filas do SQS.
+        correta: false
+        explicacao: O Moto simula S3, SQS, SNS e DynamoDB.
+    - enunciado: Quando o gatilho apaga a mensagem da fila?
+      alternativas:
+      - texto: Só quando a função termina sem erro.
+        correta: true
+        explicacao: Na falha, a mensagem volta à fila quando o prazo de visibilidade acaba.
+      - texto: Assim que a mensagem é recebida, antes de chamar a função.
+        correta: false
+        explicacao: Apagar antes de processar faria a mensagem se perder numa falha.
+      - texto: Só quando a mensagem chega à DLQ.
+        correta: false
+        explicacao: A mensagem processada com sucesso é apagada sem passar pela DLQ.
+    - enunciado: Por que a função registrar_laudo decodifica a chave do objeto?
+      alternativas:
+      - texto: Porque o aviso do S3 traz a chave codificada como numa URL, como laudos%2FE-101.txt.
+        correta: true
+        explicacao: Esquecer essa decodificação é um defeito frequente em funções acionadas pelo S3.
+      - texto: Porque o S3 criptografa a chave com a credencial da conta.
+        correta: false
+        explicacao: A chave chega apenas codificada como numa URL, sem criptografia.
+      - texto: Porque o DynamoDB não aceita barras na chave.
+        correta: false
+        explicacao: A tabela gravou `laudos/E-101.txt` com a barra.
+    - enunciado: O que garante, no fan-out, que a indisponibilidade de Notificação não atrase Faturamento?
+      alternativas:
+      - texto: Cada consumidor tem a própria fila, que guarda a cópia do evento até ser processada.
+        correta: true
+        explicacao: Uma fila por consumidor isola a indisponibilidade de um do trabalho do outro.
+      - texto: O SNS espera Notificação voltar antes de entregar a Faturamento.
+        correta: false
+        explicacao: O SNS entrega a cada fila assinante sem esperar os consumidores.
+      - texto: Resultados publica duas vezes, uma para cada consumidor.
+        correta: false
+        explicacao: Resultados publica uma vez no tópico. O SNS faz as cópias.
+    - enunciado: Onde a política de nova tentativa com DLQ é declarada no SQS?
+      alternativas:
+      - texto: Na configuração da fila, pela política de reenvio com maxReceiveCount.
+        correta: true
+        explicacao: Nenhum laço de nova tentativa aparece no código da função.
+      - texto: Num laço try e except dentro da função de Faturamento.
+        correta: false
+        explicacao: A função só termina com erro. A fila decide o destino da mensagem.
+      - texto: No tópico do SNS, que reenvia o evento até ser aceito.
+        correta: false
+        explicacao: A política de reenvio é atributo da fila.
+    - enunciado: O que a DLQ guarda quando recebe o evento evt-202?
+      alternativas:
+      - texto: O corpo original da mensagem, sem o motivo da falha.
+        correta: true
+        explicacao: O motivo fica só no registro da execução. A equipe precisa guardá-lo se quiser examiná-lo depois.
+      - texto: O evento corrigido com o campo exam_id preenchido.
+        correta: false
+        explicacao: A DLQ não corrige o evento.
+      - texto: O motivo da falha junto com o corpo da mensagem.
+        correta: false
+        explicacao: A DLQ do SQS guarda o corpo original, sem o motivo.
+    - enunciado: Por que as ODAs usam o Moto em vez do LocalStack?
+      alternativas:
+      - texto: Porque a imagem atual do LocalStack exige conta registrada e token de autenticação, mesmo no plano gratuito.
+        correta: true
+        explicacao: O Moto roda como biblioteca Python, sem cadastro em serviço externo.
+      - texto: Porque o Moto reproduz a latência e as cotas da AWS com fidelidade.
+        correta: false
+        explicacao: O Moto não mede latência nem cota. O comportamento sob carga depende de um ambiente real.
+      - texto: Porque o Moto executa funções do AWS Lambda sem Docker.
+        correta: false
+        explicacao: O Moto não executa funções sem Docker. Por isso a ODA usa o arquivo gatilho.py.
+  - tipo: resumo
+  - tipo: checklist
+    titulo: Para revisar depois da aula
+    itens:
+    - Ler a seção Serviços gerenciados e funções da página de conceitos do Módulo 6.
+    - Comparar a saída de `alo_mundo.py` com a seção O gatilho entre a fila e a função.
+    - Reler a seção Dead-letter queue como registro de falhas do Módulo 5 depois de executar `demo_dlq.py`.
+    - Ler a seção Emulador local da AWS sobre o que o teste no emulador prova e o que não prova.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do material oficial cobertas pelas perguntas.
+    links:
+    - rotulo: Material oficial · Serviços gerenciados e funções
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#servicos-gerenciados-e-funcoes
+    - rotulo: Material oficial · O gatilho entre a fila e a função
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#o-gatilho-entre-a-fila-e-a-funcao
+    - rotulo: Material oficial · Um evento para várias filas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#um-evento-para-varias-filas
+    - rotulo: Material oficial · Nova tentativa e DLQ declaradas na fila
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#nova-tentativa-e-dlq-declaradas-na-fila
+    - rotulo: Material oficial · Emulador local da AWS
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#emulador-local-da-aws
+    - rotulo: Material oficial · Dead-letter queue como registro de falhas
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/padroes-e-decisoes/#dead-letter-queue-como-registro-de-falhas

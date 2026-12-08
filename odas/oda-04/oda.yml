@@ -55,7 +55,7 @@ abas:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
     - rotulo: Repositório no GitHub
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
@@ -84,7 +84,7 @@ abas:
       no Linux ou Cmd+P no macOS localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
     - rotulo: Repositório no GitHub
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e
   - tipo: conceito
     titulo: GraphQL e o schema
     texto: No GraphQL, o schema declara os tipos e os campos disponíveis para cada consulta enviada pelo consumidor, que indica
@@ -93,7 +93,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-04/graphql/schema.graphql
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `schema.graphql` é o contrato da API GraphQL, escrito em SDL. O programa `api.py` lê este arquivo
       e associa um resolver a cada campo que precisa de código.
     inicio: 4
@@ -119,7 +119,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-04/graphql/api.py
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `api.py` registra os resolvers da API. Este resolver imprime uma linha a cada execução, para que o
       Laboratório mostre quantas vezes o cadastro foi consultado.
     inicio: 29
@@ -158,7 +158,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-04/websocket/servidor.py
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `servidor.py` mantém as conexões abertas por protocolo. O método `publicar` é chamado quando a operadora
       responde e envia a mudança a cada conexão que acompanha o protocolo.
     inicio: 36
@@ -182,7 +182,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-04/websocket/servidor.py
-    commit: e85a437
+    commit: d57725e
     contexto: O mesmo arquivo responde ao pedido de acompanhamento. O estado atual enviado na chegada permite que um cliente
       reconectado conheça a situação nova.
     inicio: 28

@@ -99,7 +99,7 @@ abas:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
     - rotulo: Pasta codigo/oda-09 no GitHub
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-09
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-09
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
@@ -132,7 +132,7 @@ abas:
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
     - rotulo: Pasta codigo/oda-09 no GitHub
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-09
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-09
   - tipo: conceito
     titulo: Evento e contrato
     texto: Um evento descreve um fato de domínio no passado, como a disponibilização do resultado de um exame. O contrato
@@ -143,7 +143,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/contrato.py
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `contrato.py` define os cinco campos do evento e a função `validar`, que recusa o evento com campo
       ausente ou desconhecido.
     inicio: 9
@@ -184,7 +184,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/alo_mundo.py
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `alo_mundo.py` usa um tópico de uma partição. O trecho publica o evento do exame E-101 e o consome
       em Faturamento com o commit.
     inicio: 14
@@ -221,7 +221,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/log_particionado.py
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `log_particionado.py` reproduz um tópico com as partições guardadas em listas. O trecho escolhe a
       partição pela chave e grava o registro no fim da partição.
     inicio: 33
@@ -257,7 +257,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/log_particionado.py
-    commit: e85a437
+    commit: d57725e
     contexto: Ainda em `log_particionado.py`, o método `ler` devolve os registros a partir do último offset confirmado pelo
       grupo. O método `confirmar` faz o commit do registro processado.
     inicio: 42
@@ -299,7 +299,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/faturamento.py
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `faturamento.py` tem dois consumidores de Faturamento. O idempotente grava o `event_id` em `processed_events`
       e a cobrança em `billing_effects` dentro de uma única transação SQLite.
     inicio: 33
@@ -350,7 +350,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/demo_dlq.py
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `demo_dlq.py` compara a nova tentativa sem limite com o desvio para a DLQ. O trecho trata o evento
       recusado pelo contrato nos dois modos.
     inicio: 35
@@ -381,7 +381,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/log_particionado.py
-    commit: e85a437
+    commit: d57725e
     contexto: Em `log_particionado.py`, o método `atraso` soma os registros de cada partição gravados depois do último offset
       confirmado pelo grupo.
     inicio: 51

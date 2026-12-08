@@ -90,7 +90,7 @@ abas:
     - rotulo: 'Módulo 0: preparação do Docker'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/docker/
     - rotulo: Pasta codigo/oda-10 no GitHub
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-10
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-10
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
@@ -122,7 +122,7 @@ abas:
       localiza qualquer arquivo pelo caminho exibido no trecho.
     links:
     - rotulo: Pasta codigo/oda-10 no GitHub
-      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/e85a437/codigo/oda-10
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-10
   - tipo: conceito
     titulo: Percurso de um resultado pelo broker
     texto: O script `verificar_kafka.py` roda no contêiner `cliente` e publica os eventos no broker pelo endereço `kafka:9092`
@@ -147,7 +147,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-10/compose.yml
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `compose.yml` declara o broker e o contêiner cliente. O trecho configura o nó único em modo KRaft
       e o endereço que o broker anuncia aos clientes.
     inicio: 7
@@ -183,7 +183,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-10/cliente/verificar_kafka.py
-    commit: e85a437
+    commit: d57725e
     contexto: O arquivo `cliente/verificar_kafka.py` é o script do Laboratório. A função `publicar` envia um evento com a
       chave e espera a confirmação do broker.
     inicio: 39
@@ -214,7 +214,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-10/cliente/verificar_kafka.py
-    commit: e85a437
+    commit: d57725e
     contexto: Em `cliente/verificar_kafka.py`, a função `consumidor` cria cada consumidor com o grupo informado e a confirmação
       automática desligada.
     inicio: 33
@@ -236,7 +236,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-10/cliente/verificar_kafka.py
-    commit: e85a437
+    commit: d57725e
     contexto: Ainda em `cliente/verificar_kafka.py`, cada membro do grupo roda numa linha de execução própria e guarda a lista
       de partições recebida a cada rebalanceamento.
     inicio: 90
@@ -262,7 +262,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-10/cliente/verificar_kafka.py
-    commit: e85a437
+    commit: d57725e
     contexto: Em `cliente/verificar_kafka.py`, a seção [6] consulta o offset confirmado do grupo `faturamento` e o fim do
       log de cada partição.
     inicio: 183
@@ -285,7 +285,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-10/cliente/verificar_kafka.py
-    commit: e85a437
+    commit: d57725e
     contexto: Em `cliente/verificar_kafka.py`, a seção [7] publica no tópico `hospital.resultados.v1.dlq` o evento recusado
       pelo contrato.
     inicio: 198
@@ -499,7 +499,7 @@ abas:
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-10/cliente/verificar_kafka.py
-    commit: e85a437
+    commit: d57725e
     contexto: Em `cliente/verificar_kafka.py`, a função `processar` da seção [5] registra a cobrança e simula a queda depois
       do efeito em E-302.
     inicio: 159

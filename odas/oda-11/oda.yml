@@ -1,0 +1,615 @@
+id: '11'
+titulo: Serviços gerenciados da AWS com Moto
+abas:
+- id: objetivo
+  titulo: Objetivo
+  blocos:
+  - tipo: legenda
+    texto: Esta ODA usa três serviços gerenciados da AWS no caso da rede hospitalar, com as APIs simuladas pela biblioteca
+      Moto dentro do próprio Python. A atividade dura 25 minutos, com 2 minutos nesta aba e 8 na aba Conceitos, 12 no Laboratório
+      e 3 na Verificação.
+  - tipo: glossario
+    texto: Os termos abaixo aparecem nas abas desta ODA na ordem em que surgem. Cada aba repete a explicação do termo no primeiro
+      uso, porque o aluno pode abrir qualquer aba diretamente.
+    itens:
+    - termo: Serviço gerenciado
+      definicao: Recurso como bucket, tabela ou fila que a equipe cria e usa pela API do provedor sem instalar nem operar
+        o servidor que o sustenta.
+      referencia:
+        rotulo: Material oficial · Serviços gerenciados e funções
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#servicos-gerenciados-e-funcoes
+    - termo: Responsabilidade compartilhada
+      definicao: Divisão do trabalho em que o provedor responde pelo disco, pela réplica e pela capacidade enquanto a equipe
+        responde pela configuração de acesso e pelos dados.
+      referencia:
+        rotulo: Material oficial · Os quatro modelos de serviço
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#os-quatro-modelos-de-servico
+    - termo: Amazon S3, bucket e objeto
+      definicao: O S3 é o serviço de armazenamento de objetos da AWS. Um bucket é o recipiente com nome único e um objeto
+        é um arquivo guardado nele sob uma chave, como `laudos/E-101.txt`.
+      referencia:
+        rotulo: Material oficial · Um laudo no armazenamento de objetos
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#um-laudo-no-armazenamento-de-objetos
+    - termo: Link temporário
+      definicao: Endereço assinado que dá acesso a um único objeto por um prazo definido em segundos. O termo em inglês é
+        *presigned URL*.
+    - termo: Amazon DynamoDB, tabela e chave
+      definicao: O DynamoDB é o banco gerenciado de chave e valor da AWS. Cada item da tabela é identificado por uma chave,
+        que nesta ODA combina `patient_id` e `request_id`.
+      referencia:
+        rotulo: Material oficial · Estado fora da réplica
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#estado-fora-da-replica
+    - termo: Escrita condicional e chave de idempotência
+      definicao: Gravação que o banco só aceita se uma condição for verdadeira. Com a condição de que a chave ainda não exista,
+        a repetição da mesma solicitação não cria um segundo protocolo.
+    - termo: Doze fatores
+      definicao: Conjunto de heurísticas para aplicações entregues como serviço. O fator 3 pede a configuração fora do código
+        e o fator 6 pede processos sem estado próprio.
+      referencia:
+        rotulo: Material oficial · Stateless, stateful e os doze fatores
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#stateless-stateful-e-os-doze-fatores
+    - termo: Parameter Store
+      definicao: Parte do AWS Systems Manager que guarda parâmetros de configuração com nomes hierárquicos, como `/hospital/producao/elegibilidade/prazo_ms`.
+      referencia:
+        rotulo: Material oficial · Configuração e segredo fora do código
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#configuracao-e-segredo-fora-do-codigo
+    - termo: Secrets Manager
+      definicao: Serviço da AWS que guarda credenciais e mantém as versões de cada segredo, de modo que a troca da credencial
+        não exige nova versão do código.
+      referencia:
+        rotulo: Material oficial · Configuração e segredo fora do código
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#configuracao-e-segredo-fora-do-codigo
+    - termo: Moto
+      definicao: Biblioteca Python de código aberto que simula as APIs da AWS dentro do processo sem exigir conta, cartão
+        de crédito ou Docker. Ela reproduz o contrato das chamadas e deixa de fora latência, cotas e cobrança da AWS real.
+      referencia:
+        rotulo: Material oficial · Emulador local da AWS
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#emulador-local-da-aws
+    - termo: boto3
+      definicao: Biblioteca oficial da AWS para Python. Os programas desta ODA fazem com ela as mesmas chamadas que fariam
+        numa conta real.
+  - tipo: conceito
+    titulo: Caso hospitalar desta ODA
+    texto: Na plataforma da rede hospitalar fictícia usada no curso, o serviço Resultados guarda o laudo de cada exame num
+      bucket do S3 e entrega ao paciente um link temporário. A API de elegibilidade roda em duas réplicas que gravam as solicitações
+      numa tabela do DynamoDB. A configuração e a credencial da operadora de saúde ficam no Parameter Store e no Secrets Manager.
+      Nesta ODA a AWS é simulada pelo Moto, de modo que nenhuma chamada sai do computador.
+  - tipo: checklist
+    titulo: Ao concluir, você poderá
+    itens:
+    - Guardar e ler um laudo no S3 sem operar servidor de arquivos.
+    - Apontar o que continua com a equipe num serviço gerenciado, como o bloqueio de acesso público e o prazo do link temporário.
+    - Explicar por que duas réplicas da API atendem o mesmo paciente quando o estado fica numa tabela gerenciada.
+    - Descrever como a escrita condicional recusa a segunda gravação da mesma solicitação.
+    - Relacionar o Parameter Store e o Secrets Manager ao fator 3 dos doze fatores.
+    - Reconhecer o que o Moto simula e o que ele não reproduz.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🧭 Como ter o código na sua máquina
+    texto: O código desta ODA está na pasta `codigo/oda-11/` do repositório `odas-arquitetura-software`, que quem concluiu
+      o Módulo 0 já tem clonado e atualiza com `git pull`. Os programas dependem do Moto e do boto3, instalados dentro da
+      pasta com `python -m venv .venv` e `pip install -r requirements.txt`, e não precisam de Docker nem de conta na AWS.
+      O botão Ver no GitHub de cada trecho exibido nas abas abre o arquivo no navegador.
+    links:
+    - rotulo: 'Módulo 0: preparação do ambiente'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
+    - rotulo: Pasta codigo/oda-11 no GitHub
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-11
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do Módulo 6 cobertas por esta ODA. A seção Serviços gerenciados em código mostra
+      os mesmos trechos com a saída de cada programa.
+    links:
+    - &id002
+      rotulo: Material oficial · Os quatro modelos de serviço
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#os-quatro-modelos-de-servico
+    - &id001
+      rotulo: Material oficial · Serviços gerenciados e funções
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#servicos-gerenciados-e-funcoes
+    - &id003
+      rotulo: Material oficial · Stateless, stateful e os doze fatores
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#stateless-stateful-e-os-doze-fatores
+    - &id008
+      rotulo: Material oficial · Serviços gerenciados em código
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#servicos-gerenciados-em-codigo
+    - &id004
+      rotulo: Material oficial · Emulador local da AWS
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#emulador-local-da-aws
+- id: conceitos
+  titulo: Conceitos
+  blocos:
+  - tipo: legenda
+    texto: Esta aba retoma os conceitos do Módulo 6 usados no laboratório e associa cada conceito a um trecho do código. As
+      saídas dos programas aparecem no Laboratório.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📂 Onde está o código
+    texto: Os arquivos desta aba ficam em `codigo/oda-11/` no repositório `odas-arquitetura-software`. O botão Ver no GitHub
+      de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
+      localiza qualquer arquivo pelo caminho exibido no trecho.
+    links:
+    - rotulo: Pasta codigo/oda-11 no GitHub
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-11
+  - tipo: conceito
+    titulo: A AWS simulada dentro do processo
+    texto: O Moto intercepta as chamadas do boto3 e responde a elas dentro do próprio programa Python. O arquivo `ambiente.py`
+      grava credenciais falsas e a região antes de cada programa, para que nenhuma chamada procure uma conta real. O mesmo
+      código, sem o Moto e com credenciais de verdade, faria as mesmas chamadas numa conta da AWS.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-11/ambiente.py
+    commit: d57725e
+    contexto: O arquivo `ambiente.py` prepara as variáveis de ambiente que o boto3 lê antes de cada chamada.
+    inicio: 12
+    linhas:
+    - 'def preparar():'
+    - '    os.environ["AWS_ACCESS_KEY_ID"] = "testing"'
+    - '    os.environ["AWS_SECRET_ACCESS_KEY"] = "testing"'
+    - '    os.environ["AWS_DEFAULT_REGION"] = REGIAO'
+    - '    os.environ.pop("AWS_PROFILE", None)'
+    - '    os.environ.pop("AWS_ENDPOINT_URL", None)'
+    anotacoes:
+    - linha: 13
+      texto: Credencial falsa de propósito. O Moto aceita qualquer valor.
+    - linha: 15
+      texto: A região usada pelos programas é us-east-1.
+    - linha: 17
+      texto: Remove um endereço alternativo que desviaria as chamadas do Moto.
+  - tipo: conceito
+    titulo: Serviço gerenciado e responsabilidade compartilhada
+    texto: Num serviço gerenciado a equipe não instala o software nem cuida do disco. Ela cria o recurso pela API do provedor
+      e passa a usá-lo pela mesma API. O provedor responde pela réplica, pela atualização e pela capacidade. A equipe continua
+      respondendo pela configuração de acesso, pela classificação dos dados e pelo custo de cada chamada. No programa `alo_mundo.py`,
+      o bloqueio de acesso público e o prazo do link temporário aparecem no código porque continuam sendo decisões da equipe.
+  - tipo: diagrama
+    id: D-01
+    tipo_diagrama: Fluxo
+    titulo: Quem opera cada parte do laudo no S3
+    mermaid: "flowchart LR\n    R[\"Resultados<br/>chama a API\"] --> B[\"bucket hospital-laudos<br/>disco, réplica e durabilidade<br/>com\
+      \ o provedor\"]\n    E[\"equipe<br/>bloqueio de acesso público<br/>prazo do link\"] --> B\n    B --> L[\"link temporário<br/>300\
+      \ segundos\"]\n    L --> P[\"paciente\"]"
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-11/alo_mundo.py
+    commit: d57725e
+    contexto: O arquivo `alo_mundo.py` guarda o laudo do exame E-101 no bucket `hospital-laudos`. O trecho declara o bloqueio
+      de acesso público e gera o link temporário entregue ao paciente.
+    inicio: 38
+    linhas:
+    - '    print("\n3. A equipe declara que o bucket não aceita acesso público")'
+    - '    s3.put_public_access_block(Bucket=BUCKET, PublicAccessBlockConfiguration={'
+    - '        "BlockPublicAcls": True, "IgnorePublicAcls": True, "BlockPublicPolicy": True, "RestrictPublicBuckets": True})'
+    - '    publico = s3.get_public_access_block(Bucket=BUCKET)["PublicAccessBlockConfiguration"]'
+    - '    print(f"   quatro bloqueios de acesso público ativos: {all(publico.values())}")'
+    - ''
+    - '    print("\n4. O paciente recebe um link temporário, e não o bucket")'
+    - '    link = s3.generate_presigned_url("get_object", Params={"Bucket": BUCKET, "Key": CHAVE}, ExpiresIn=300)'
+    - '    partes = urlparse(link)'
+    - '    print(f"   endereço do link: {partes.netloc}{partes.path}")'
+    - '    print(f"   validade do link: {parse_qs(partes.query)[''X-Amz-Expires''][0]} segundos")'
+    anotacoes:
+    - linha: 39
+      texto: A equipe declara os quatro bloqueios de acesso público.
+    - linha: 45
+      texto: O link vale para um objeto e por 300 segundos.
+    - linha: 48
+      texto: O prazo aparece no parâmetro X-Amz-Expires do link.
+  - tipo: conceito
+    titulo: Estado fora da réplica
+    texto: O fator 6 dos doze fatores pede processos que não guardam na própria memória o estado necessário para a próxima
+      requisição. No programa `demo_estado_externo.py`, as réplicas A e B da API de elegibilidade só conhecem o nome da tabela
+      `hospital-elegibilidade` do DynamoDB. Por isso qualquer uma delas atende o mesmo paciente. A tabela usa o modo `PAY_PER_REQUEST`,
+      que cobra por leitura e escrita em vez de capacidade reservada.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-11/demo_estado_externo.py
+    commit: d57725e
+    contexto: O arquivo `demo_estado_externo.py` tem a classe `Replica`. O método `registrar` grava a solicitação com uma
+      condição que recusa a mesma chave de idempotência.
+    inicio: 36
+    linhas:
+    - '    def registrar(self, patient_id, request_id, exame):'
+    - '        try:'
+    - '            self.tabela.put_item('
+    - '                Item={"patient_id": patient_id, "request_id": request_id, "exame": exame,'
+    - '                      "protocolo": f"PROT-{request_id}", "registrado_por": self.nome},'
+    - '                ConditionExpression="attribute_not_exists(request_id)",'
+    - '            )'
+    - '            return f"protocolo PROT-{request_id} criado"'
+    - '        except self.tabela.meta.client.exceptions.ConditionalCheckFailedException:'
+    - '            return f"solicitação {request_id} já registrada, nenhum protocolo novo"'
+    anotacoes:
+    - linha: 38
+      texto: A réplica grava direto na tabela gerenciada.
+    - linha: 41
+      texto: A gravação só acontece se o request_id ainda não existir.
+    - linha: 44
+      texto: A repetição da mesma solicitação cai aqui.
+  - tipo: comparativo
+    colunas:
+    - Estado na memória da réplica
+    - Estado na tabela gerenciada
+    linhas:
+    - dimensao: Réplica que atende o paciente
+      valores:
+      - Só a que recebeu a solicitação
+      - Qualquer réplica
+    - dimensao: Réplica substituída
+      valores:
+      - Perde as solicitações
+      - Nada se perde
+    - dimensao: Solicitação repetida em outra réplica
+      valores:
+      - Gera protocolo duplicado
+      - A escrita condicional recusa
+    - dimensao: Quem opera o armazenamento
+      valores:
+      - A equipe, dentro do processo
+      - O provedor
+  - tipo: conceito
+    titulo: Configuração e segredo fora do código
+    texto: O fator 3 dos doze fatores pede que endereço, prazo e credencial fiquem fora do código versionado. A operação publica
+      o prazo e o endereço da operadora de saúde no Parameter Store e a credencial no Secrets Manager, uma vez para cada ambiente.
+      A aplicação recebe só o nome do ambiente e lê os valores sob o prefixo correspondente. A troca da credencial gera uma
+      nova versão do segredo sem nova versão do código.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-11/demo_configuracao.py
+    commit: d57725e
+    contexto: O arquivo `demo_configuracao.py` separa o que a operação publica do que a aplicação lê. O trecho é a leitura
+      feita pela aplicação na partida.
+    inicio: 27
+    linhas:
+    - 'def carregar_configuracao(ssm, segredos, amb):'
+    - '    """Feito pela aplicação na partida: o código só conhece o nome do ambiente."""'
+    - '    parametros = ssm.get_parameters_by_path(Path=f"/hospital/{amb}/elegibilidade/")["Parameters"]'
+    - '    config = {p["Name"].rsplit("/", 1)[1]: p["Value"] for p in parametros}'
+    - '    credencial = json.loads(segredos.get_secret_value(SecretId=f"hospital/{amb}/operadora")["SecretString"])'
+    - '    return config, credencial'
+    anotacoes:
+    - linha: 29
+      texto: Todos os parâmetros sob o prefixo do ambiente.
+    - linha: 31
+      texto: A credencial vem do Secrets Manager, nunca do repositório.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções usadas nesta aba.
+    links:
+    - *id001
+    - *id002
+    - *id003
+    - &id005
+      rotulo: Material oficial · Um laudo no armazenamento de objetos
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#um-laudo-no-armazenamento-de-objetos
+    - &id006
+      rotulo: Material oficial · Estado fora da réplica
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#estado-fora-da-replica
+    - &id007
+      rotulo: Material oficial · Configuração e segredo fora do código
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#configuracao-e-segredo-fora-do-codigo
+    - *id004
+- id: laboratorio
+  titulo: Laboratório
+  blocos:
+  - tipo: legenda
+    texto: O Laboratório instala o Moto e o boto3 num ambiente virtual e executa três programas. Nenhum arquivo precisa ser
+      alterado durante os 12 minutos previstos para a aba.
+  - tipo: glossario
+    titulo: 📘 Conceitos usados nesta aba
+    texto: Os termos técnicos desta aba estão explicados abaixo na ordem em que aparecem.
+    itens:
+    - termo: Terminal
+      definicao: Programa em que se digitam comandos de texto, chamado PowerShell no Windows e Terminal no macOS e no Linux.
+        O VS Code abre um terminal integrado pelo menu Terminal › Novo Terminal.
+    - termo: Ambiente virtual
+      definicao: Pasta `.venv` com um Python próprio, criada por `python -m venv .venv`, onde as bibliotecas da ODA são instaladas
+        sem afetar o resto do computador.
+    - termo: Moto
+      definicao: Biblioteca que simula as APIs da AWS dentro do processo Python, sem conta e sem Docker.
+    - termo: Bucket e link temporário
+      definicao: O bucket guarda os laudos como objetos. O link temporário dá acesso a um único objeto por um prazo em segundos.
+    - termo: Escrita condicional
+      definicao: Gravação recusada pela tabela quando a condição declarada é falsa, como a existência prévia da mesma chave.
+    - termo: Parameter Store e Secrets Manager
+      definicao: Serviços que guardam a configuração e a credencial fora do código, com um prefixo por ambiente.
+  - tipo: faixa
+    estilo: objetivo
+    problema: A rede hospitalar precisa guardar laudos, registrar solicitações de elegibilidade em várias réplicas e trocar
+      a credencial da operadora de saúde sem publicar segredo no repositório.
+    impacto: Um bucket aberto expõe os laudos dos pacientes a quem conhecer o nome de um objeto. Uma réplica que guarda as
+      solicitações na própria memória as perde quando é substituída por outra. Uma credencial escrita no código obriga a equipe
+      a gerar uma nova versão a cada troca da credencial.
+    mecanismo: Três programas chamam S3, DynamoDB, Parameter Store e Secrets Manager com o boto3. O Moto responde às chamadas
+      dentro do processo.
+    comprovacao: O laudo é lido de volta com os quatro bloqueios ativos e o link vale 300 segundos. A réplica B lista a solicitação
+      gravada pela A e recusa a repetição de REQ-001. O mesmo código lê homologação e produção e a próxima partida lê a chave
+      nova.
+  - tipo: passos
+    itens:
+    - titulo: Abrir o terminal na pasta da ODA
+      texto: No VS Code, abra a pasta `odas-arquitetura-software` pelo menu Arquivo › Abrir Pasta e abra um terminal pelo
+        menu Terminal › Novo Terminal. Em seguida, atualize o repositório e entre na pasta da ODA.
+      editor:
+        rotulo: terminal
+        linhas:
+        - git pull
+        - cd codigo/oda-11
+  - tipo: passos
+    itens:
+    - titulo: Criar o ambiente virtual e instalar as bibliotecas
+      texto: No macOS e no Linux, crie o ambiente com `python3 -m venv .venv` e ative com `source .venv/bin/activate`. No
+        Windows, use `py -m venv .venv` e ative com `.venv\Scripts\activate`. Com o ambiente ativo, instale as versões fixadas
+        no `requirements.txt`.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python -m venv .venv
+        - source .venv/bin/activate
+        - pip install -r requirements.txt
+  - tipo: passos
+    itens:
+    - titulo: Guardar e ler um laudo no S3
+      texto: O programa cria o bucket `hospital-laudos`, guarda o laudo do exame E-101, declara o bloqueio de acesso público
+        e gera o link temporário do paciente.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python alo_mundo.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-11
+    comandos:
+    - entrada: python alo_mundo.py
+      saida: "1. Resultados cria o bucket e guarda o laudo\n   bucket hospital-laudos, objeto laudos/E-101.txt\n\n2. O laudo\
+        \ é lido pela mesma API\n   conteúdo: Exame E-101, paciente P-01: hemograma dentro da referência.\n   tamanho: 60\
+        \ bytes\n\n3. A equipe declara que o bucket não aceita acesso público\n   quatro bloqueios de acesso público ativos:\
+        \ True\n\n4. O paciente recebe um link temporário, e não o bucket\n   endereço do link: hospital-laudos.s3.amazonaws.com/laudos/E-101.txt\n\
+        \   validade do link: 300 segundos"
+      origem: executado
+      dica: Guarda o laudo, bloqueia o acesso público e gera o link.
+    cenarios:
+    - rotulo: Executar alo_mundo.py
+      comando: python alo_mundo.py
+  - tipo: conceito
+    titulo: O que ficou com o provedor e o que ficou com a equipe
+    texto: O laudo foi gravado e lido pela mesma API sem que o programa tratasse de disco ou de réplica. Os quatro bloqueios
+      de acesso público estão ativos porque o programa os declarou. O link aponta para um único objeto com validade de 300
+      segundos, prazo escolhido pela equipe e não pelo provedor.
+  - tipo: passos
+    itens:
+    - titulo: Registrar solicitações em duas réplicas
+      texto: O programa cria a tabela `hospital-elegibilidade` e registra três solicitações pelas réplicas A e B. Depois a
+        réplica B consulta o paciente P-01 e recebe a repetição de REQ-001.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python demo_estado_externo.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-11
+    comandos:
+    - entrada: python demo_estado_externo.py
+      saida: "Tabela hospital-elegibilidade, modo de capacidade: PAY_PER_REQUEST\n\n1. As solicitações chegam a réplicas diferentes\n\
+        \   réplica A, P-01, REQ-001: protocolo PROT-REQ-001 criado\n   réplica B, P-01, REQ-002: protocolo PROT-REQ-002 criado\n\
+        \   réplica A, P-02, REQ-003: protocolo PROT-REQ-003 criado\n\n2. A réplica B consulta o paciente P-01\n   REQ-001\
+        \  hemograma  PROT-REQ-001  gravado pela réplica A\n   REQ-002  glicemia   PROT-REQ-002  gravado pela réplica B\n\n\
+        3. O portal repete REQ-001 depois de um tempo esgotado, agora na réplica B\n   réplica B, P-01, REQ-001: solicitação\
+        \ REQ-001 já registrada, nenhum protocolo novo\n   solicitações de P-01 na tabela: 2"
+      origem: executado
+      dica: Grava pelas duas réplicas e repete REQ-001.
+    cenarios:
+    - rotulo: Executar demo_estado_externo.py
+      comando: python demo_estado_externo.py
+  - tipo: conceito
+    titulo: Qualquer réplica atende o mesmo paciente
+    texto: A réplica B listou REQ-001, gravada pela réplica A, porque as duas réplicas leem e gravam na mesma tabela. A repetição
+      de REQ-001 na réplica B foi recusada pela escrita condicional. P-01 continuou com duas solicitações na tabela, que no
+      modo `PAY_PER_REQUEST` cobra por chamada em vez de capacidade reservada.
+  - tipo: faixa
+    estilo: sucesso
+    texto: A recusa da repetição aconteceu na tabela gerenciada. Ela vale para qualquer réplica que receba a solicitação.
+  - tipo: passos
+    itens:
+    - titulo: Ler configuração e segredo por ambiente
+      texto: O programa publica a configuração e a credencial de homologação e de produção. Em seguida o mesmo código lê os
+        dois ambientes e a operação troca a credencial de produção.
+      editor:
+        rotulo: terminal
+        linhas:
+        - python demo_configuracao.py
+  - tipo: terminal
+    titulo: terminal simulado · pasta codigo/oda-11
+    comandos:
+    - entrada: python demo_configuracao.py
+      saida: "1. Mesmo código, ambiente homologacao\n   prazo_ms       2000\n   url_operadora  https://operadora.exemplo/sandbox\n\
+        \   cliente        hospital-homologacao\n   chave          ******** (lida do Secrets Manager, nunca impressa)\n\n\
+        2. Mesmo código, ambiente producao\n   prazo_ms       800\n   url_operadora  https://operadora.exemplo/api\n   cliente\
+        \        hospital-producao\n   chave          ******** (lida do Secrets Manager, nunca impressa)\n\n3. A operação\
+        \ troca a credencial de produção sem nova versão do código\n   versões guardadas do segredo: 2\n   a próxima partida\
+        \ lê a chave nova: True"
+      origem: executado
+      dica: Lê dois ambientes e troca a credencial de produção.
+    cenarios:
+    - rotulo: Executar demo_configuracao.py
+      comando: python demo_configuracao.py
+  - tipo: conceito
+    titulo: O mesmo código em dois ambientes
+    texto: O prazo, o endereço e o cliente mudaram conforme o prefixo do ambiente, sem nenhuma alteração no código. A chave
+      foi lida do Secrets Manager e não aparece na saída. Depois da troca, o segredo ficou com duas versões guardadas e a
+      próxima leitura trouxe a chave nova.
+  - tipo: faixa
+    estilo: quebra
+    texto: O Moto confirma o contrato das chamadas com as APIs da AWS. Latência, cotas, cobrança e políticas de acesso só
+      aparecem numa conta real.
+  - tipo: faixa
+    estilo: erro
+    sintoma: 'O terminal mostra `python: command not found` ou abre a loja da Microsoft.'
+    causa: O Python 3 está instalado com outro nome de comando, comum no macOS, no Linux e em algumas instalações do Windows.
+    correcao: Use `python3 -m venv .venv` no macOS e no Linux ou `py -m venv .venv` no Windows. Com o ambiente ativo, o comando
+      `python` passa a funcionar.
+  - tipo: faixa
+    estilo: erro
+    sintoma: 'O terminal mostra `ModuleNotFoundError: No module named ''moto''`.'
+    causa: O ambiente virtual não está ativo ou o `pip install -r requirements.txt` não foi executado nele.
+    correcao: Ative o ambiente com `source .venv/bin/activate` no macOS e no Linux ou `.venv\Scripts\activate` no Windows
+      e repita o `pip install -r requirements.txt`.
+  - tipo: faixa
+    estilo: erro
+    sintoma: O terminal mostra `No such file or directory` ou `can't open file`.
+    causa: O terminal não está na pasta `codigo/oda-11`.
+    correcao: Execute `cd codigo/oda-11` a partir da pasta `odas-arquitetura-software` e repita o comando.
+  - tipo: checklist
+    titulo: Checklist final
+    itens:
+    - O laudo laudos/E-101.txt foi lido de volta com 60 bytes.
+    - Os quatro bloqueios de acesso público ficaram ativos e o link vale 300 segundos.
+    - A réplica B listou a solicitação REQ-001 gravada pela réplica A.
+    - A repetição de REQ-001 não criou protocolo novo e P-01 ficou com duas solicitações.
+    - Homologação e produção leram prazo e endereço diferentes com o mesmo código.
+    - A troca da credencial gerou a segunda versão do segredo.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: As subseções da página Padrões e decisões trazem os mesmos trechos e as saídas desta aba.
+    links:
+    - *id005
+    - *id006
+    - *id007
+    - *id004
+- id: verificacao
+  titulo: Verificação
+  blocos:
+  - tipo: legenda
+    texto: As perguntas abaixo tratam do conteúdo do Módulo 6 do material oficial. Cada alternativa exibe uma explicação depois
+      da escolha.
+  - tipo: quiz
+    perguntas:
+    - enunciado: Num modelo IaaS, o que o provedor opera?
+      alternativas:
+      - texto: Rede, armazenamento, servidores e virtualização.
+        correta: true
+        explicacao: As camadas acima da virtualização ficam com a organização.
+      - texto: A pilha inteira, incluindo a aplicação.
+        correta: false
+        explicacao: Essa é a descrição do SaaS.
+      - texto: Apenas o espaço físico do data center.
+        correta: false
+        explicacao: O provedor de IaaS opera também servidores e virtualização.
+    - enunciado: No modelo PaaS, o que continua com a organização?
+      alternativas:
+      - texto: A aplicação e os dados.
+        correta: true
+        explicacao: O provedor passa a operar também sistema operacional, middleware e ambiente de execução.
+      - texto: O sistema operacional e o middleware.
+        correta: false
+        explicacao: No PaaS essas camadas passam ao provedor.
+      - texto: Nada, porque o provedor opera tudo.
+        correta: false
+        explicacao: Isso descreve o SaaS. Mesmo nele a classificação dos dados continua interna.
+    - enunciado: O que caracteriza um serviço gerenciado?
+      alternativas:
+      - texto: A equipe cria e usa o recurso pela API do provedor, sem instalar nem operar o servidor.
+        correta: true
+        explicacao: Bucket, tabela e fila são exemplos de serviços gerenciados.
+      - texto: A equipe instala o software numa máquina virtual alugada.
+        correta: false
+        explicacao: Essa é uma forma de uso de IaaS, em que a equipe opera o software.
+      - texto: O provedor entrega um produto pronto para o usuário final.
+        correta: false
+        explicacao: Essa é a descrição do SaaS.
+    - enunciado: Num serviço gerenciado, qual responsabilidade continua com a equipe?
+      alternativas:
+      - texto: A configuração de acesso e a classificação dos dados.
+        correta: true
+        explicacao: O provedor responde pelo disco, pela réplica e pela capacidade.
+      - texto: A troca dos discos com defeito.
+        correta: false
+        explicacao: O disco é responsabilidade do provedor.
+      - texto: A atualização do software do banco.
+        correta: false
+        explicacao: A atualização passa ao provedor no serviço gerenciado.
+    - enunciado: O que significa responsabilidade compartilhada?
+      alternativas:
+      - texto: Ler os limites concretos do contrato, porque delegar uma tarefa não elimina a obrigação de verificar que ela
+          é executada.
+        correta: true
+        explicacao: O provedor responde por algumas camadas e a organização por credenciais, configuração e dados.
+      - texto: O provedor assume toda a segurança da aplicação.
+        correta: false
+        explicacao: Credenciais e configuração pública acidental continuam com a organização.
+      - texto: A organização divide igualmente o custo com o provedor.
+        correta: false
+        explicacao: O termo trata da divisão de responsabilidades entre provedor e organização.
+    - enunciado: Uma aplicação stateless é aquela que
+      alternativas:
+      - texto: não mantém no processo de uma réplica o único estado necessário para a próxima requisição.
+        correta: true
+        explicacao: O estado durável fica fora da instância descartável.
+      - texto: não usa nenhum dado.
+        correta: false
+        explicacao: Stateless não significa sem dados.
+      - texto: guarda a sessão na memória com sessão fixa no balanceador.
+        correta: false
+        explicacao: Esse é o exemplo de violação do fator 6.
+    - enunciado: O que o fator 3 dos doze fatores pede?
+      alternativas:
+      - texto: Ler endereço, credencial e chave do ambiente, fora do código versionado.
+        correta: true
+        explicacao: O código não conhece o ambiente em que roda.
+      - texto: Guardar a senha num arquivo de propriedades versionado por ambiente.
+        correta: false
+        explicacao: Esse é o exemplo de violação do fator 3.
+      - texto: Compilar uma versão do código para cada ambiente.
+        correta: false
+        explicacao: Uma única versão do código roda em todos os ambientes.
+    - enunciado: Por que a repetição de REQ-001 na réplica B não criou um segundo protocolo?
+      alternativas:
+      - texto: A gravação na tabela usa uma condição que recusa uma chave já existente.
+        correta: true
+        explicacao: A escrita condicional `attribute_not_exists` vale para qualquer réplica.
+      - texto: A réplica B lembrava que a réplica A já tinha recebido REQ-001.
+        correta: false
+        explicacao: As réplicas não guardam estado na memória.
+      - texto: O DynamoDB ignora qualquer gravação repetida automaticamente.
+        correta: false
+        explicacao: Sem a condição declarada, a gravação seria aceita.
+    - enunciado: O que acontece com a credencial da operadora quando a operação a troca no Secrets Manager?
+      alternativas:
+      - texto: O segredo ganha uma nova versão e a próxima partida da aplicação lê a chave nova.
+        correta: true
+        explicacao: Nenhuma compilação nem imagem nova é necessária.
+      - texto: A aplicação precisa ser compilada de novo com a chave nova.
+        correta: false
+        explicacao: A chave nunca esteve no código.
+      - texto: A versão anterior do segredo é apagada imediatamente.
+        correta: false
+        explicacao: A saída mostrou duas versões guardadas.
+    - enunciado: O que o Moto não reproduz?
+      alternativas:
+      - texto: Latência, cotas e cobrança da AWS.
+        correta: true
+        explicacao: Ele reproduz o contrato das APIs dentro do processo.
+      - texto: As chamadas do boto3 ao S3 e ao DynamoDB.
+        correta: false
+        explicacao: Essas chamadas são exatamente o que ele simula.
+      - texto: A gravação e a leitura de objetos.
+        correta: false
+        explicacao: O laboratório gravou e leu o laudo pela API simulada.
+  - tipo: resumo
+  - tipo: checklist
+    titulo: Para revisar depois da aula
+    itens:
+    - Ler a seção Os quatro modelos de serviço da página de conceitos do Módulo 6.
+    - Comparar a saída de `demo_estado_externo.py` com a seção Estado fora da réplica.
+    - Reler os fatores 3 e 6 na tabela dos doze fatores.
+    - Executar a ODA 12, que aciona funções a partir de eventos com os mesmos serviços.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do material oficial cobertas pelas perguntas.
+    links:
+    - *id002
+    - *id001
+    - *id003
+    - *id008
+    - *id004

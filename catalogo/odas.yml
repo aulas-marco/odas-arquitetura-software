@@ -1,5 +1,5 @@
 repositorios:
-  odas-arquitetura-software: {url: "https://github.com/aulas-marco/odas-arquitetura-software", commit: "e85a437"}
+  odas-arquitetura-software: {url: "https://github.com/aulas-marco/odas-arquitetura-software", commit: "d57725e"}
 
 trilhas:
   - {numero: 1, titulo: "Visão geral de estilos arquiteturais (Módulo 1)"}
@@ -7,6 +7,7 @@ trilhas:
   - {numero: 3, titulo: "Arquitetura de serviços (Módulo 3)"}
   - {numero: 4, titulo: "Governança de serviços (Módulo 4)"}
   - {numero: 5, titulo: "Arquiteturas orientadas por eventos (Módulo 5)"}
+  - {numero: 6, titulo: "Arquiteturas de nuvem (Módulo 6)"}
 
 odas:
   - id: "01"
@@ -109,3 +110,33 @@ odas:
     objetivo: "Reconhecer, em execução real ou emulada num broker Kafka, o roteamento por chave, o rebalanceamento de um grupo, a reentrega com consumidor idempotente, o atraso do grupo e o desvio para a dead-letter queue."
     situacao: disponivel
     app: oda-10
+  - id: "11"
+    titulo: "Serviços gerenciados da AWS com Moto"
+    trilha: 6
+    repositorio: odas-arquitetura-software
+    fontes: ["modulo-6-nuvem/conceitos.md#servicos-gerenciados-e-funcoes", "modulo-6-nuvem/padroes-e-decisoes.md#servicos-gerenciados-em-codigo", "modulo-6-nuvem/padroes-e-decisoes.md#stateless-stateful-e-os-doze-fatores"]
+    minutos: 25
+    pre_requisitos: []
+    objetivo: "Reconhecer, em código executável contra a API simulada da AWS, o que a equipe deixa de operar e o que continua sob sua responsabilidade ao usar armazenamento de objetos, tabela gerenciada, parâmetros e segredos."
+    situacao: disponivel
+    app: oda-11
+  - id: "12"
+    titulo: "Funções disparadas por eventos com Moto"
+    trilha: 6
+    repositorio: odas-arquitetura-software
+    fontes: ["modulo-6-nuvem/conceitos.md#servicos-gerenciados-e-funcoes", "modulo-6-nuvem/padroes-e-decisoes.md#funcoes-disparadas-por-eventos-em-codigo", "modulo-6-nuvem/padroes-e-decisoes.md#emulador-local-da-aws"]
+    minutos: 25
+    pre_requisitos: ["11"]
+    objetivo: "Reconhecer, em código executável contra a API simulada da AWS, uma função acionada por um arquivo novo, o fan-out de um tópico para filas independentes e a nova tentativa com dead-letter queue declarada na fila."
+    situacao: disponivel
+    app: oda-12
+  - id: "13"
+    titulo: "Docker e Kubernetes com kind"
+    trilha: 6
+    repositorio: odas-arquitetura-software
+    fontes: ["modulo-6-nuvem/conceitos.md#conteiner-imagem-e-orquestracao", "modulo-6-nuvem/padroes-e-decisoes.md#resiliencia-rollout-e-rollback", "modulo-6-nuvem/oficina-de-ferramentas.md"]
+    minutos: 25
+    pre_requisitos: []
+    objetivo: "Reconhecer, em execução real ou emulada num cluster kind, a imagem imutável, o Deployment com duas réplicas, a reconciliação de um Pod apagado, a atualização bloqueada por imagem inexistente e o rollback."
+    situacao: disponivel
+    app: oda-13

@@ -1,4 +1,4 @@
-# Preparação do Docker (opcional, para as ODAs 08 e 10)
+# Preparação do Docker (opcional, para as ODAs 08, 10 e 13)
 
 Esta página descreve a instalação do Docker, um programa que executa aplicações em contêineres. Um contêiner é um ambiente isolado que reúne uma aplicação e tudo de que ela depende para funcionar da mesma forma em qualquer computador. As ODAs 08 e 10 usam os serviços em contêineres descritos na tabela abaixo.
 
@@ -9,10 +9,12 @@ Esta página descreve a instalação do Docker, um programa que executa aplicaç
 | 08 | Jaeger | Exibe os rastros coletados numa página web |
 | 10 | Apache Kafka | Grava os eventos nas partições dos tópicos e os entrega aos grupos de consumidores |
 | 10 | Cliente | Executa o script de verificação com a biblioteca do Kafka já instalada |
+| 13 | Nó do kind | Executa um cluster Kubernetes inteiro dentro de um contêiner |
+| 13 | hospital-api | API de elegibilidade empacotada na imagem `hospital-api:1.0.0` e executada pelo cluster |
 
 ## Por que a instalação é opcional
 
-Os terminais simulados das ODAs 08 e 10 contêm a saída gravada de uma execução real. Um aluno sem Docker percorre o laboratório inteiro com essa saída emulada. Um aluno com Docker executa os comandos de verdade e compara o resultado com o que a ODA mostra. Os dois caminhos cobrem os mesmos objetivos de aprendizagem, embora só o segundo inclua a experiência de operar os serviços.
+Os terminais simulados das ODAs 08, 10 e 13 contêm a saída gravada de uma execução real. Um aluno sem Docker percorre o laboratório inteiro com essa saída emulada. Um aluno com Docker executa os comandos de verdade e compara o resultado com o que a ODA mostra. Os dois caminhos cobrem os mesmos objetivos de aprendizagem, embora só o segundo inclua a experiência de operar os serviços.
 
 A instalação ocupa alguns gigabytes de disco e exige pelo menos 4 GB de memória livre para os contêineres. Computadores com recursos limitados ou com restrições de instalação impostas pela empresa ou pela instituição podem seguir pelo caminho emulado sem prejuízo.
 
@@ -77,18 +79,23 @@ docker compose -f codigo/oda-08/compose.yml pull
 # ODA 10: baixa o Kafka e constrói a imagem do cliente
 docker compose -f codigo/oda-10/compose.yml pull kafka
 docker compose -f codigo/oda-10/compose.yml --profile cliente build
+# ODA 13: constrói a imagem da API de elegibilidade
+docker build -t hospital-api:1.0.0 codigo/oda-13
 ```
+
+A ODA 13 usa ainda o kind e o kubectl, dois executáveis instalados fora do Docker. A [seção Instalação da oficina do Módulo 6](https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/oficina-de-ferramentas/#instalacao) traz os comandos para Windows, macOS e Linux. A primeira criação de um cluster com o kind baixa a imagem do nó, com algumas centenas de megabytes, por isso convém rodar `kind create cluster --name teste` e `kind delete cluster --name teste` antes da aula.
 
 O comando `pull` termina quando todas as imagens aparecem como `Pulled`, e o `build` termina com a linha `Built` da imagem do cliente. Os comandos podem ser repetidos a qualquer momento porque só baixam o que mudou.
 
 ## 4. Portas usadas pelos serviços
 
-Uma porta é o número que identifica o ponto de entrada de um serviço no computador, sendo que dois programas não podem usar a mesma porta ao mesmo tempo. A ODA 08 usa as portas da tabela abaixo. A ODA 10 não publica portas no computador, porque o cliente alcança o Kafka pela rede interna do Compose.
+Uma porta é o número que identifica o ponto de entrada de um serviço no computador, sendo que dois programas não podem usar a mesma porta ao mesmo tempo. As ODAs 08 e 13 usam as portas da tabela abaixo. A ODA 10 não publica portas no computador, porque o cliente alcança o Kafka pela rede interna do Compose.
 
 | Porta | Serviço | Para que serve na ODA |
 | --- | --- | --- |
 | 18000 | Kong | Recebe as requisições do laboratório na borda do sistema |
 | 16686 | Jaeger | Exibe os rastros no navegador, em `http://localhost:16686` |
+| 18080 | Cluster kind da ODA 13 | Leva as chamadas de `http://127.0.0.1:18080` ao Service `hospital-api` |
 
 Quando uma delas estiver ocupada, o Docker informa o erro `port is already allocated` ou `address already in use` ao subir os serviços. O programa que ocupa a porta pode ser identificado com os comandos abaixo e encerrado pelo seu gerenciador de tarefas ou serviços.
 

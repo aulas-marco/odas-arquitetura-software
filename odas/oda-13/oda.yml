@@ -1,0 +1,742 @@
+id: '13'
+titulo: Docker e Kubernetes com kind
+abas:
+- id: objetivo
+  titulo: Objetivo
+  blocos:
+  - tipo: legenda
+    texto: Esta ODA constrói a imagem da API de elegibilidade da plataforma hospitalar e a executa num cluster Kubernetes
+      local criado pelo kind, com duas réplicas, uma réplica apagada à mão e uma atualização desfeita. A atividade dura 25
+      minutos, com 2 minutos nesta aba e 8 na aba Conceitos, 12 no Laboratório e 3 na Verificação.
+  - tipo: glossario
+    texto: Os termos abaixo aparecem nas abas desta ODA na ordem em que surgem. Cada aba repete a explicação do termo no primeiro
+      uso, porque o aluno pode abrir qualquer aba diretamente.
+    itens:
+    - termo: Imagem
+      definicao: Pacote imutável da aplicação que reúne sistema de arquivos, dependências e comando de partida. Nesta ODA a imagem se chama `hospital-api:1.0.0`.
+      referencia:
+        rotulo: Material oficial · Imagem e contêiner
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#imagem-e-conteiner
+    - termo: Contêiner
+      definicao: Execução de uma imagem como processo isolado, que pode ser removida sem que a imagem de origem desapareça da máquina.
+      referencia:
+        rotulo: Material oficial · Imagem e contêiner
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#imagem-e-conteiner
+    - termo: Dockerfile
+      definicao: Arquivo com as instruções, em ordem, que produzem a imagem. O Docker guarda o resultado de cada instrução
+        e reaproveita o que não mudou.
+      referencia:
+        rotulo: Documentação do Docker · Referência do Dockerfile
+        url: https://docs.docker.com/reference/dockerfile/
+    - termo: Kubernetes
+      definicao: Orquestrador de contêineres. Recebe a descrição de um estado desejado e trabalha continuamente para que o
+        cluster corresponda a ela.
+      referencia:
+        rotulo: Material oficial · Da execução isolada à orquestração
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#da-execucao-isolada-a-orquestracao
+    - termo: kind
+      definicao: Sigla de *Kubernetes in Docker*, ferramenta que cria um cluster Kubernetes completo dentro de contêineres
+        Docker na máquina do aluno. Nesta ODA o cluster se chama `hospital-local`.
+      referencia:
+        rotulo: Material oficial · Ferramenta
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/oficina-de-ferramentas/#ferramenta
+    - termo: kubectl
+      definicao: Programa de linha de comando que entrega manifestos ao cluster e consulta o que o cluster fez com eles.
+    - termo: Pod
+      definicao: Menor unidade que o Kubernetes executa, com um ou mais contêineres que compartilham rede. Nesta ODA cada Pod
+        tem um contêiner da API.
+    - termo: Deployment
+      definicao: Objeto que declara quantas cópias de um Pod devem existir e como substituí-las quando a versão muda. O Deployment
+        `hospital-api` pede duas réplicas.
+      referencia:
+        rotulo: Material oficial · Kubernetes em um manifesto
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#kubernetes-em-um-manifesto
+    - termo: Service
+      definicao: Endereço estável na frente de Pods que nascem e morrem. O Service encontra os Pods pelo rótulo `app` com
+        valor `hospital-api` e só encaminha tráfego aos Pods prontos.
+    - termo: Manifesto
+      definicao: Arquivo YAML que descreve o estado desejado de um objeto do Kubernetes. Os manifestos desta ODA ficam em
+        `infra/k8s/`.
+    - termo: Reconciliação
+      definicao: Trabalho contínuo do Kubernetes de comparar o estado observado com o estado declarado e corrigir a diferença,
+        como recriar um Pod apagado à mão.
+      referencia:
+        rotulo: Material oficial · O estado futuro desejado
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#o-estado-futuro-desejado
+    - termo: Readiness e liveness
+      definicao: Verificações de saúde em que a de prontidão (*readiness*) tira o Pod do Service sem reiniciá-lo enquanto a de vitalidade (*liveness*) reinicia o contêiner que deixou de responder.
+      referencia:
+        rotulo: Material oficial · Prontidão e vitalidade
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#prontidao-e-vitalidade
+    - termo: Rolling update e maxUnavailable
+      definicao: Estratégia de atualização que troca os Pods aos poucos. Com `maxUnavailable` igual a zero, o Kubernetes só
+        remove um Pod antigo depois que o novo fica pronto.
+      referencia:
+        rotulo: Material oficial · Resiliência, rollout e rollback
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#resiliencia-rollout-e-rollback
+    - termo: Rollback
+      definicao: Retorno do Deployment à revisão anterior com `kubectl rollout undo`. Ele desfaz a troca de imagem e não desfaz
+        efeitos já gravados em banco ou em mensagens.
+      referencia:
+        rotulo: Material oficial · Resiliência, rollout e rollback
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#resiliencia-rollout-e-rollback
+    - termo: HPA
+      definicao: Sigla de *Horizontal Pod Autoscaler*, objeto que ajusta o número de réplicas entre um mínimo e um máximo conforme
+        uma métrica. Sem servidor de métricas no cluster, a métrica aparece como desconhecida.
+      referencia:
+        rotulo: Material oficial · Elasticidade e escalabilidade
+        url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#elasticidade-e-escalabilidade
+  - tipo: conceito
+    titulo: Caso hospitalar desta ODA
+    texto: Na plataforma da rede hospitalar fictícia usada no curso, a API de elegibilidade recebe uma solicitação e devolve
+      um protocolo. A equipe precisa manter a API disponível durante uma atualização e saber voltar à versão anterior quando
+      a implantação falha. Nesta ODA a API é empacotada na imagem `hospital-api:1.0.0` e declarada no namespace `hospital`
+      de um cluster kind, acessível só pelo endereço local `127.0.0.1:18080`.
+  - tipo: checklist
+    titulo: Ao concluir, você poderá
+    itens:
+    - Distinguir a imagem construída pelo `Dockerfile` do contêiner que a executa.
+    - Explicar por que a imagem precisa ser carregada no cluster kind antes do Deployment.
+    - Relacionar as duas réplicas, o Service e as verificações de saúde declaradas no `deployment.yaml`.
+    - Descrever a reconciliação que recria um Pod apagado à mão.
+    - Explicar por que a API continuou atendendo durante a atualização para uma imagem inexistente.
+    - Restaurar a revisão saudável com `kubectl rollout undo` e confirmar a vitalidade da API.
+  - tipo: faixa
+    estilo: dica
+    titulo: 🧭 Como ter o código na sua máquina
+    texto: O código desta ODA está na pasta `codigo/oda-13/` do repositório `odas-arquitetura-software`, que quem concluiu
+      o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. O Laboratório exige Docker em execução e os
+      programas `kind` e `kubectl` no PATH, com cerca de 4 GB de memória livre. Quem não tem Docker acompanha o Laboratório
+      pelos textos de observação de cada passo.
+    links:
+    - rotulo: 'Material oficial: instalação de Docker, kind e kubectl'
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/oficina-de-ferramentas/#instalacao
+    - rotulo: 'Módulo 0: preparação do Docker'
+      url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/docker/
+    - rotulo: Pasta codigo/oda-13 no GitHub
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-13
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do Módulo 6 cobertas por esta ODA. A oficina de ferramentas do módulo traz os mesmos
+      arquivos com a explicação de cada passo.
+    links:
+    - rotulo: Material oficial · Contêiner, imagem e orquestração
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#conteiner-imagem-e-orquestracao
+    - rotulo: Material oficial · O estado futuro desejado
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#o-estado-futuro-desejado
+    - rotulo: Material oficial · Resiliência, rollout e rollback
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#resiliencia-rollout-e-rollback
+    - rotulo: Material oficial · Leia antes de executar comandos
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/oficina-de-ferramentas/#leia-antes-de-executar-comandos
+- id: conceitos
+  titulo: Conceitos
+  blocos:
+  - tipo: legenda
+    texto: Esta aba retoma os conceitos do Módulo 6 usados no laboratório e associa cada conceito a um arquivo da pasta da
+      ODA. Os comandos e o que observar em cada um aparecem no Laboratório.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📂 Onde está o código
+    texto: Os arquivos desta aba ficam em `codigo/oda-13/` no repositório `odas-arquitetura-software`. O botão Ver no GitHub
+      de cada trecho abre o arquivo completo no navegador. No VS Code, o atalho Ctrl+P no Windows e no Linux ou Cmd+P no macOS
+      localiza qualquer arquivo pelo caminho exibido no trecho.
+    links:
+    - rotulo: Pasta codigo/oda-13 no GitHub
+      url: https://github.com/aulas-marco/odas-arquitetura-software/tree/d57725e/codigo/oda-13
+  - tipo: conceito
+    titulo: Imagem e contêiner
+    texto: Uma imagem é o pacote imutável da aplicação, identificado por nome e versão. Um contêiner é uma execução dessa
+      imagem, que se inicia, para e é removida em segundos sem alterar a imagem. A relação entre as duas é de um para muitos,
+      do mesmo jeito que uma classe produz muitos objetos. O `Dockerfile` da API de elegibilidade parte do Python 3.12, instala
+      as dependências com versão fixada, copia a aplicação e cria um usuário sem privilégios.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-13/Dockerfile
+    commit: d57725e
+    contexto: O arquivo `Dockerfile` descreve como produzir a imagem `hospital-api:1.0.0`. As dependências são instaladas
+      antes da cópia de `app.py`, para que uma mudança no código não refaça a instalação das bibliotecas.
+    inicio: 1
+    linhas:
+    - FROM python:3.12-slim
+    - ''
+    - WORKDIR /app
+    - ''
+    - COPY requirements.txt ./
+    - RUN python -m pip install --no-cache-dir -r requirements.txt
+    - ''
+    - COPY app.py ./
+    - ''
+    - RUN useradd --create-home --uid 10001 app
+    - USER app
+    - ''
+    - EXPOSE 8000
+    - ''
+    - CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+    anotacoes:
+    - linha: 1
+      texto: Imagem de partida com o Python 3.12.
+    - linha: 6
+      texto: As bibliotecas entram numa etapa própria, reaproveitada enquanto requirements.txt não mudar.
+    - linha: 11
+      texto: O processo roda com um usuário sem privilégios de administrador.
+    - linha: 15
+      texto: Comando executado quando um contêiner nasce desta imagem.
+  - tipo: diagrama
+    id: D-01
+    tipo_diagrama: Fluxo
+    titulo: Da imagem às réplicas atrás do Service
+    mermaid: "flowchart LR\n    DF[\"Dockerfile\"] --> I[\"imagem<br/>hospital-api:1.0.0\"]\n    I --> C[\"contêiner com<br/>docker\
+      \ run\"]\n    I --> K[\"kind load<br/>cluster hospital-local\"]\n    K --> D[\"Deployment<br/>2 réplicas\"]\n    D -->\
+      \ P1[\"Pod A\"]\n    D --> P2[\"Pod B\"]\n    S[\"Service<br/>127.0.0.1:18080\"] --> P1\n    S --> P2"
+  - tipo: comparativo
+    colunas:
+    - Docker sozinho
+    - Kubernetes com kind
+    linhas:
+    - dimensao: Como se pede
+      valores:
+      - Uma ordem, como `docker run`, executada uma vez
+      - Um estado desejado num manifesto, perseguido continuamente
+    - dimensao: Contêiner que morre
+      valores:
+      - Fica morto até alguém agir
+      - Um Pod novo é criado para manter duas réplicas
+    - dimensao: Endereço para quem chama
+      valores:
+      - A porta de um contêiner específico
+      - O Service, que encontra os Pods pelo rótulo
+    - dimensao: Troca de versão
+      valores:
+      - Parar um contêiner e iniciar outro
+      - Atualização gradual com revisão guardada para o rollback
+  - tipo: conceito
+    titulo: O cluster local e a porta restrita
+    texto: O kind cria o cluster `hospital-local` com um único nó dentro de contêineres Docker. Como o cluster não enxerga as imagens do Docker da máquina, a imagem precisa ser carregada nele com `kind load docker-image`. O mapeamento
+      do arquivo abaixo liga a porta 30080 do nó à porta 18080 da máquina, limitada ao endereço `127.0.0.1` para não expor a
+      API à rede.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-13/infra/kind/cluster.yaml
+    commit: d57725e
+    contexto: O arquivo `cluster.yaml` instrui o kind a criar um nó de controle com a porta do Service mapeada para a máquina.
+    inicio: 1
+    linhas:
+    - 'kind: Cluster'
+    - 'apiVersion: kind.x-k8s.io/v1alpha4'
+    - 'nodes:'
+    - '  - role: control-plane'
+    - '    extraPortMappings:'
+    - '      - containerPort: 30080'
+    - '        hostPort: 18080'
+    - '        listenAddress: "127.0.0.1"'
+    - '        protocol: TCP'
+    anotacoes:
+    - linha: 4
+      texto: Um único nó, que não representa falha de zona.
+    - linha: 6
+      texto: Porta do nó usada pelo Service.
+    - linha: 8
+      texto: Só a própria máquina alcança a porta 18080.
+  - tipo: conceito
+    titulo: Estado desejado e reconciliação
+    texto: O Deployment declara que devem existir duas réplicas da imagem `hospital-api:1.0.0`. O Kubernetes compara esse
+      estado com o que está em execução e corrige a diferença sem que ninguém peça, de modo que apagar um Pod à mão faz o
+      controlador criar outro. A estratégia de atualização também é declarada, com `maxUnavailable` igual a zero e `maxSurge`
+      igual a um, o que obriga o Pod novo a ficar pronto antes da saída de um antigo.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-13/infra/k8s/deployment.yaml
+    commit: d57725e
+    contexto: O arquivo `deployment.yaml` é o manifesto central da ODA. O trecho declara as réplicas, a atualização gradual
+      e o rótulo que o Service usa para encontrar os Pods.
+    inicio: 6
+    linhas:
+    - 'spec:'
+    - '  replicas: 2'
+    - '  strategy:'
+    - '    type: RollingUpdate'
+    - '    rollingUpdate:'
+    - '      maxUnavailable: 0'
+    - '      maxSurge: 1'
+    - '  selector:'
+    - '    matchLabels:'
+    - '      app: hospital-api'
+    anotacoes:
+    - linha: 7
+      texto: O estado desejado é sempre duas réplicas.
+    - linha: 11
+      texto: Nunca fica com menos de duas réplicas atendendo durante a troca.
+    - linha: 12
+      texto: Pode subir uma réplica a mais enquanto a nova fica pronta.
+    - linha: 15
+      texto: O rótulo que liga Deployment, Pods e Service.
+  - tipo: conceito
+    titulo: Prontidão e vitalidade
+    texto: As duas verificações de saúde do manifesto parecem iguais e respondem perguntas diferentes sobre o mesmo Pod. A verificação de prontidão consulta `/health/ready` e mantém o Pod fora do Service enquanto falha, sem reiniciá-lo. A verificação de vitalidade consulta `/health/live` e reinicia o contêiner que deixou de responder. O endereço `/health/live` responde sem consultar nada externo, porque uma lentidão no banco reiniciaria todos os Pods em cadeia.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-13/infra/k8s/deployment.yaml
+    commit: d57725e
+    contexto: Ainda em `deployment.yaml`, o trecho declara as duas verificações de saúde de cada réplica.
+    inicio: 38
+    linhas:
+    - '          readinessProbe:'
+    - '            httpGet:'
+    - '              path: /health/ready'
+    - '              port: http'
+    - '            initialDelaySeconds: 2'
+    - '            periodSeconds: 3'
+    - '          livenessProbe:'
+    - '            httpGet:'
+    - '              path: /health/live'
+    - '              port: http'
+    - '            initialDelaySeconds: 5'
+    - '            periodSeconds: 5'
+    anotacoes:
+    - linha: 38
+      texto: Decide se o Pod recebe tráfego do Service.
+    - linha: 44
+      texto: Decide se o contêiner precisa ser reiniciado.
+    - linha: 46
+      texto: Endereço que responde sem depender de banco ou API remota.
+  - tipo: conceito
+    titulo: Service e endereço estável
+    texto: Os Pods trocam de endereço a cada substituição. O Service guarda só um seletor de rótulo, de modo que qualquer
+      Pod marcado com `app` igual a `hospital-api` e aprovado na verificação de prontidão entra no conjunto que recebe tráfego.
+      O tipo NodePort expõe o Service na porta 30080 do nó, que o mapeamento do kind leva a `127.0.0.1:18080`.
+  - tipo: editor
+    rotulo: arquivo
+    caminho: codigo/oda-13/infra/k8s/service.yaml
+    commit: d57725e
+    contexto: O arquivo `service.yaml` cria o endereço estável da API no namespace `hospital`.
+    inicio: 6
+    linhas:
+    - 'spec:'
+    - '  type: NodePort'
+    - '  selector:'
+    - '    app: hospital-api'
+    - '  ports:'
+    - '    - name: http'
+    - '      port: 8000'
+    - '      targetPort: http'
+    - '      nodePort: 30080'
+    anotacoes:
+    - linha: 9
+      texto: O Service encontra os Pods por este rótulo.
+    - linha: 14
+      texto: Porta mapeada pelo kind para 127.0.0.1:18080.
+  - tipo: conceito
+    titulo: Atualização bloqueada e rollback
+    texto: Trocar a imagem do Deployment por uma tag que não existe cria um Pod novo que nunca inicia, porque o download da
+      imagem falha. Com `maxUnavailable` igual a zero, os dois Pods antigos continuam atendendo durante todo o incidente. O
+      comando `kubectl rollout undo` devolve o Deployment à revisão anterior e não desfaz efeitos já gravados em banco ou em
+      mensagens.
+  - tipo: diagrama
+    id: D-02
+    tipo_diagrama: Fluxo
+    titulo: Atualização bloqueada e volta à revisão saudável
+    mermaid: "flowchart TB\n    R1[\"revisão 1<br/>2 Pods com hospital-api:1.0.0\"] --> U[\"kubectl set image<br/>tag\
+      \ inexistente\"]\n    U --> N[\"Pod novo em<br/>ImagePullBackOff\"]\n    U --> M[\"maxUnavailable 0<br/>mantém os\
+      \ 2 Pods antigos\"]\n    N --> T[\"rollout status<br/>esgota o tempo\"]\n    T --> B[\"kubectl rollout undo\"]\n  \
+      \  B --> R1"
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções usadas nesta aba.
+    links:
+    - rotulo: Material oficial · Imagem e contêiner
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#imagem-e-conteiner
+    - rotulo: Material oficial · Kubernetes em um manifesto
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#kubernetes-em-um-manifesto
+    - rotulo: Material oficial · O estado futuro desejado
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#o-estado-futuro-desejado
+    - rotulo: Material oficial · Prontidão e vitalidade
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#prontidao-e-vitalidade
+    - rotulo: Material oficial · O deployment.yaml linha a linha
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/oficina-de-ferramentas/#o-deploymentyaml-linha-a-linha
+    - rotulo: Material oficial · Resiliência, rollout e rollback
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#resiliencia-rollout-e-rollback
+- id: laboratorio
+  titulo: Laboratório
+  blocos:
+  - tipo: legenda
+    texto: O Laboratório leva a imagem da API do Docker ao cluster `hospital-local` e depois provoca duas falhas, um Pod apagado à mão e uma atualização com imagem inexistente. Nenhum arquivo precisa ser alterado durante os 12 minutos previstos para a aba.
+  - tipo: glossario
+    titulo: 📘 Conceitos usados nesta aba
+    texto: Os termos técnicos desta aba estão explicados abaixo na ordem em que aparecem.
+    itens:
+    - termo: Terminal
+      definicao: Programa em que se digitam comandos de texto, chamado PowerShell no Windows e Terminal no macOS e no Linux.
+        O VS Code abre um terminal integrado pelo menu Terminal › Novo Terminal.
+    - termo: Imagem e contêiner
+      definicao: A imagem é o pacote imutável `hospital-api:1.0.0`. O contêiner é uma execução dessa imagem.
+    - termo: Cluster kind
+      definicao: Cluster Kubernetes de um nó que roda dentro de contêineres Docker. O contexto do `kubectl` para ele se chama
+        `kind-hospital-local`.
+    - termo: Pod, Deployment e Service
+      definicao: O Deployment mantém duas réplicas em dois Pods. O Service dá o endereço estável que encaminha tráfego aos Pods prontos.
+    - termo: Rollout
+      definicao: Processo em que o Deployment troca os Pods de uma revisão pelos da revisão seguinte.
+    - termo: ImagePullBackOff
+      definicao: Estado do Pod cujo contêiner não inicia porque o download da imagem falhou. O Kubernetes espera um intervalo crescente antes de tentar de novo.
+  - tipo: faixa
+    estilo: objetivo
+    problema: A API de elegibilidade precisa continuar respondendo quando uma réplica cai e quando uma atualização é publicada
+      com defeito.
+    impacto: Sem réplicas declaradas, a queda de um processo deixa a recepção sem consulta de elegibilidade até alguém agir.
+      Sem atualização gradual, uma imagem inexistente derruba todas as réplicas ao mesmo tempo.
+    mecanismo: O Deployment declara duas réplicas, atualização com `maxUnavailable` igual a zero e verificações de saúde.
+      O Service encaminha o tráfego só aos Pods prontos enquanto o rollback devolve a revisão anterior quando a atualização falha.
+    comprovacao: Um Pod apagado à mão é substituído por outro com poucos segundos de idade sem nenhum comando de criação. O endereço `127.0.0.1:18080` continua respondendo durante a atualização para a imagem inexistente e volta a servir a imagem `hospital-api:1.0.0` nas duas réplicas depois do `rollout undo`.
+  - tipo: faixa
+    estilo: dica
+    texto: Quem não tem Docker acompanha cada passo pelo bloco O que observar que vem logo depois dele. A saída registrada
+      de uma execução real será incluída nesta aba.
+  - tipo: passos
+    itens:
+    - titulo: Abrir o terminal na pasta da ODA
+      texto: No VS Code, abra a pasta `odas-arquitetura-software` pelo menu Arquivo › Abrir Pasta e abra um terminal pelo
+        menu Terminal › Novo Terminal. Em seguida, atualize o repositório, entre na pasta da ODA e confira as três ferramentas.
+      editor:
+        rotulo: terminal
+        linhas:
+        - git pull
+        - cd codigo/oda-13
+        - docker version
+        - kind version
+        - kubectl version --client
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/01-versoes.txt
+  - tipo: conceito
+    titulo: O que observar nas versões
+    texto: O `docker version` precisa mostrar as seções Client e Server. Só a seção Client indica que o Docker está instalado
+      e o serviço não subiu. Os comandos `kind version` e `kubectl version --client` confirmam que os dois programas estão no
+      PATH, o que ainda não prova a existência de um cluster.
+  - tipo: passos
+    itens:
+    - titulo: Construir a imagem e executá-la só com Docker
+      texto: O primeiro comando constrói a imagem a partir do `Dockerfile`. Os seguintes executam a imagem como contêiner,
+        consultam a verificação de prontidão e removem o contêiner.
+      editor:
+        rotulo: terminal
+        linhas:
+        - docker build -t hospital-api:1.0.0 .
+        - docker run --name api -d -p 8000:8000 hospital-api:1.0.0
+        - curl http://localhost:8000/health/ready
+        - docker rm -f api
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/02-docker-build.txt
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/03-docker-run.txt
+  - tipo: conceito
+    titulo: O que observar na imagem
+    texto: A construção termina com a imagem `hospital-api:1.0.0` registrada no Docker da máquina. O `curl` responde `{"status":"ready"}`,
+      o que prova que a aplicação funciona antes de existir qualquer cluster. Depois do `docker rm -f api` o contêiner some
+      e a imagem continua disponível para gerar outro.
+  - tipo: passos
+    itens:
+    - titulo: Criar o cluster e carregar a imagem
+      texto: O kind cria o cluster `hospital-local` com o arquivo `infra/kind/cluster.yaml`. A imagem é carregada no nó do cluster e o contexto do `kubectl` é conferido antes de qualquer aplicação.
+      editor:
+        rotulo: terminal
+        linhas:
+        - kind create cluster --name hospital-local --config infra/kind/cluster.yaml
+        - kind load docker-image hospital-api:1.0.0 --name hospital-local
+        - kubectl config current-context
+        - kubectl get nodes
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/04-kind-cluster.txt
+  - tipo: conceito
+    titulo: O que observar no cluster
+    texto: O contexto ao fim precisa ser `kind-hospital-local` e o `kubectl get nodes` lista um único nó de controle. O
+      carregamento explícito da imagem é necessário porque o cluster roda dentro de contêineres e não enxerga o Docker da
+      máquina. Até aqui nenhuma aplicação está em execução no Kubernetes.
+  - tipo: passos
+    itens:
+    - titulo: Validar e aplicar os manifestos
+      texto: A validação com `--dry-run=client` confere a sintaxe sem tocar no cluster. O namespace é aplicado primeiro, porque
+        os outros quatro manifestos declaram pertencer a ele.
+      editor:
+        rotulo: terminal
+        linhas:
+        - kubectl apply --dry-run=client -f infra/k8s/namespace.yaml
+        - kubectl apply -f infra/k8s/namespace.yaml
+        - kubectl apply -f infra/k8s/configmap.yaml -f infra/k8s/deployment.yaml -f infra/k8s/service.yaml -f infra/k8s/hpa.yaml
+        - kubectl rollout status deployment/hospital-api -n hospital
+        - kubectl get deployment,pods,service,hpa -n hospital
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/05-dry-run.txt
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/06-apply.txt
+  - tipo: conceito
+    titulo: O que observar no rollout inicial
+    texto: O rollout informa que as duas réplicas estão disponíveis. A listagem mostra dois Pods prontos, o Service do tipo
+      NodePort na porta 30080 e o HPA com mínimo de duas e máximo de cinco réplicas. Como o kind básico não tem servidor de métricas, a métrica do HPA aparece como desconhecida, fato que deve ser registrado sem supor que houve escala automática.
+  - tipo: passos
+    itens:
+    - titulo: Chamar a API pelo endereço local
+      texto: A chamada atravessa o mapeamento de porta do kind, o Service e um dos Pods. O EndpointSlice lista os endereços
+        dos Pods prontos que o Service usa.
+      editor:
+        rotulo: terminal
+        linhas:
+        - curl --fail --silent http://127.0.0.1:18080/health/ready
+        - curl --fail --silent http://127.0.0.1:18080/elegibilidades/REQ-001
+        - kubectl get endpointslice -n hospital -l kubernetes.io/service-name=hospital-api
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/07-service.txt
+  - tipo: conceito
+    titulo: O que observar no Service
+    texto: O endereço local devolve `{"status":"ready"}`, e a consulta de elegibilidade traz o ambiente `local-kind` lido do
+      ConfigMap. O EndpointSlice contém dois endereços, um por Pod pronto, que formam a lista para onde o Service distribui
+      o tráfego.
+  - tipo: passos
+    itens:
+    - titulo: Apagar um Pod à mão
+      texto: A expressão entre aspas lê o nome do primeiro Pod da lista, para que não seja preciso copiá-lo. No PowerShell,
+        leia o nome com `$alvo = kubectl get pods -n hospital -l app=hospital-api -o jsonpath='{.items[0].metadata.name}'`
+        e apague com `kubectl delete pod -n hospital $alvo`.
+      editor:
+        rotulo: terminal
+        linhas:
+        - kubectl get pods -n hospital
+        - kubectl delete pod -n hospital "$(kubectl get pods -n hospital -l app=hospital-api -o jsonpath='{.items[0].metadata.name}')"
+        - kubectl get pods -n hospital
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/08-reconciliacao.txt
+  - tipo: conceito
+    titulo: O que observar na reconciliação
+    texto: A segunda listagem mostra de novo dois Pods, um deles com nome novo e idade de poucos segundos. Ninguém pediu
+      a criação desse Pod, porque o Deployment continua declarando duas réplicas e o controlador corrigiu a diferença entre
+      o estado observado e o declarado.
+  - tipo: faixa
+    estilo: sucesso
+    texto: O Pod apagado foi substituído sem nenhum comando de criação. A ação manual contrária ao estado declarado foi desfeita
+      pelo próprio cluster.
+  - tipo: passos
+    itens:
+    - titulo: Publicar uma imagem inexistente
+      texto: A tag `imagem-propositalmente-ausente` não existe em nenhum registro de imagens e impede o rollout de terminar. No macOS e no Linux o `|| true` mantém o terminal aberto quando o status esgota o tempo, que é o comportamento esperado nesta etapa. No PowerShell o `|| true` deve ser omitido do segundo comando.
+      editor:
+        rotulo: terminal
+        linhas:
+        - kubectl set image deployment/hospital-api hospital-api=hospital-api:imagem-propositalmente-ausente -n hospital
+        - kubectl rollout status deployment/hospital-api -n hospital --timeout=20s || true
+        - kubectl get pods -n hospital
+        - curl --fail --silent http://127.0.0.1:18080/health/ready
+        - kubectl describe deployment/hospital-api -n hospital
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/09-falha.txt
+  - tipo: conceito
+    titulo: O que observar na atualização bloqueada
+    texto: O Pod novo fica em `ErrImagePull` ou `ImagePullBackOff`, porque a imagem pedida não existe, e o rollout esgota
+      os 20 segundos. Os dois Pods antigos continuam prontos e o `curl` continua respondendo `{"status":"ready"}`, efeito direto
+      do `maxUnavailable` igual a zero. O `describe` registra a imagem pedida e as condições do Deployment.
+  - tipo: passos
+    itens:
+    - titulo: Voltar à revisão saudável
+      texto: O `rollout undo` devolve o Deployment à revisão anterior. O último comando confirma a verificação de vitalidade
+        pelo endereço local.
+      editor:
+        rotulo: terminal
+        linhas:
+        - kubectl rollout undo deployment/hospital-api -n hospital
+        - kubectl rollout status deployment/hospital-api -n hospital
+        - kubectl get pods -n hospital
+        - curl --fail --silent http://127.0.0.1:18080/health/live
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/10-rollback.txt
+  - tipo: conceito
+    titulo: O que observar no rollback
+    texto: Depois do `undo`, a imagem volta a `hospital-api:1.0.0`, o Pod em erro desaparece e restam duas réplicas prontas.
+      A verificação de vitalidade responde `{"status":"live"}`. O rollback funcionou porque a revisão anterior continuava
+      compatível, e ele não desfaria uma migração de banco feita pela versão nova.
+  - tipo: faixa
+    estilo: quebra
+    texto: O Kubernetes não conserta uma imagem inválida por conta própria. A barreira que impede a tag inexistente de chegar
+      ao cluster fica na esteira de publicação, com a verificação da imagem antes do rollout.
+  - tipo: passos
+    itens:
+    - titulo: Remover o cluster
+      texto: O comando remove só o cluster criado nesta ODA. A imagem `hospital-api:1.0.0` pode permanecer na máquina.
+      editor:
+        rotulo: terminal
+        linhas:
+        - kind delete cluster --name hospital-local
+  # TODO capturas: inserir bloco terminal (origem capturado) com capturas/11-limpeza.txt
+  - tipo: faixa
+    estilo: erro
+    sintoma: O `docker version` mostra só a seção Client, ou o `kind create cluster` informa que não alcança o Docker.
+    causa: O Docker está instalado e o serviço dele não está em execução.
+    correcao: Abra o Docker Desktop ou inicie o Colima e espere a inicialização, que pode levar um minuto. Em seguida repita
+      `docker version` até a seção Server aparecer.
+  - tipo: faixa
+    estilo: erro
+    sintoma: O `kind create cluster` falha ao reservar a porta 18080.
+    causa: Outro programa da máquina já usa a porta 18080.
+    correcao: Encerre o programa que ocupa a porta e crie o cluster de novo. Sem a porta livre, faça só a validação com `--dry-run=client`
+      e registre a limitação, sem alterar os manifestos.
+  - tipo: faixa
+    estilo: erro
+    sintoma: O `kubectl config current-context` mostra um nome diferente de `kind-hospital-local`.
+    causa: O `kubectl` aponta para outro cluster configurado na máquina.
+    correcao: Execute `kubectl config use-context kind-hospital-local` antes de aplicar qualquer manifesto. Nunca aplique os
+      manifestos desta ODA num cluster compartilhado.
+  - tipo: checklist
+    titulo: Checklist final
+    itens:
+    - A imagem `hospital-api:1.0.0` respondeu `{"status":"ready"}` executada só com Docker.
+    - O contexto do `kubectl` era `kind-hospital-local` antes da aplicação dos manifestos.
+    - O rollout inicial terminou com duas réplicas prontas e o endereço `127.0.0.1:18080` respondeu.
+    - Um Pod apagado à mão foi substituído por outro com poucos segundos de idade.
+    - Durante a atualização para a imagem inexistente, as duas réplicas antigas continuaram atendendo.
+    - Depois do `rollout undo`, a verificação de vitalidade respondeu e o cluster foi removido.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: A oficina de ferramentas do Módulo 6 traz os mesmos comandos com as variações para o PowerShell.
+    links:
+    - rotulo: Material oficial · Passo 3, o cluster local com kind
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/oficina-de-ferramentas/#passo-3-o-cluster-local-com-kind
+    - rotulo: Material oficial · Execução
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/oficina-de-ferramentas/#execucao
+    - rotulo: Material oficial · Provocar a falha e voltar atrás
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/oficina-de-ferramentas/#provocar-a-falha-e-voltar-atras
+    - rotulo: Material oficial · Limpeza e contingência
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/oficina-de-ferramentas/#limpeza-e-contingencia
+    - rotulo: Material oficial · Atualização controlada
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/exemplo-arquitetural/#atualizacao-controlada
+- id: verificacao
+  titulo: Verificação
+  blocos:
+  - tipo: legenda
+    texto: As perguntas abaixo tratam do conteúdo do Módulo 6 do material oficial. Cada alternativa exibe uma explicação depois
+      da escolha.
+  - tipo: quiz
+    perguntas:
+    - enunciado: Qual é a relação entre uma imagem e um contêiner?
+      alternativas:
+      - texto: A imagem é o pacote imutável e cada contêiner é uma execução dessa imagem.
+        correta: true
+        explicacao: A mesma imagem produz vários contêineres, como uma classe produz vários objetos.
+      - texto: O contêiner é o pacote guardado e a imagem é a execução em andamento.
+        correta: false
+        explicacao: A relação é a inversa, porque a imagem é o pacote listado por `docker images`.
+      - texto: Remover um contêiner remove também a imagem de onde ele nasceu.
+        correta: false
+        explicacao: A imagem continua na máquina, pronta para gerar outro contêiner.
+    - enunciado: O que o Docker sozinho não faz e o Kubernetes faz?
+      alternativas:
+      - texto: Recriar uma réplica que morreu para manter a quantidade declarada.
+        correta: true
+        explicacao: O Docker executa contêineres numa máquina e não persegue um estado desejado.
+      - texto: Executar um contêiner a partir de uma imagem.
+        correta: false
+        explicacao: Executar contêineres é justamente o trabalho do Docker.
+      - texto: Construir a imagem a partir do `Dockerfile`.
+        correta: false
+        explicacao: A construção da imagem é feita pelo `docker build`.
+    - enunciado: Por que a imagem precisa ser carregada no cluster com `kind load docker-image`?
+      alternativas:
+      - texto: Porque o cluster kind roda dentro de contêineres e não enxerga as imagens do Docker da máquina.
+        correta: true
+        explicacao: O carregamento torna a imagem visível ao nó e o `IfNotPresent` evita a busca num registro.
+      - texto: Porque o kind converte a imagem para outro formato antes de executá-la.
+        correta: false
+        explicacao: A imagem é a mesma, só passa a existir também dentro do nó.
+      - texto: Porque o carregamento cria o Deployment com duas réplicas.
+        correta: false
+        explicacao: O carregamento não cria aplicação alguma em execução no cluster.
+    - enunciado: O que acontece quando um Pod do Deployment é apagado à mão?
+      alternativas:
+      - texto: O Kubernetes cria outro Pod, porque o estado desejado continua pedindo duas réplicas.
+        correta: true
+        explicacao: Esse comportamento é a reconciliação entre o estado observado e o declarado.
+      - texto: O Deployment passa a pedir uma réplica, igual ao que está em execução.
+        correta: false
+        explicacao: O estado declarado só muda quando o manifesto muda.
+      - texto: O Service para de responder até alguém aplicar o manifesto de novo.
+        correta: false
+        explicacao: O Pod restante continua atendendo enquanto o novo não fica pronto para entrar no Service.
+    - enunciado: O que acontece com um Pod que falha na verificação de prontidão?
+      alternativas:
+      - texto: Ele sai da lista de destinos do Service e continua em execução.
+        correta: true
+        explicacao: A prontidão decide se o Pod recebe tráfego, sem reiniciá-lo.
+      - texto: O contêiner é reiniciado imediatamente.
+        correta: false
+        explicacao: O reinício é a consequência da falha na verificação de vitalidade.
+      - texto: O Deployment é desfeito para a revisão anterior.
+        correta: false
+        explicacao: O rollback só acontece quando alguém executa `kubectl rollout undo`.
+    - enunciado: Por que a verificação de vitalidade não deve consultar o banco de dados?
+      alternativas:
+      - texto: Porque uma lentidão no banco reiniciaria todos os Pods em cadeia.
+        correta: true
+        explicacao: Um problema de dependência viraria uma queda geral da API.
+      - texto: Porque o Kubernetes proíbe verificações que acessem a rede.
+        correta: false
+        explicacao: A verificação de prontidão pode testar condições mais exigentes.
+      - texto: Porque a vitalidade só é consultada uma vez, na partida do contêiner.
+        correta: false
+        explicacao: A vitalidade é consultada periodicamente, a cada cinco segundos no manifesto da ODA.
+    - enunciado: O que garante a combinação `maxUnavailable` igual a 0 e `maxSurge` igual a 1?
+      alternativas:
+      - texto: O Pod novo fica pronto antes de um antigo sair, sem nunca haver menos de duas réplicas atendendo.
+        correta: true
+        explicacao: Durante a troca o cluster chega a ter três Pods por instantes.
+      - texto: A atualização troca as duas réplicas ao mesmo tempo para terminar mais rápido.
+        correta: false
+        explicacao: Essa troca aceitaria uma janela sem capacidade, o que a configuração impede.
+      - texto: A imagem nova é validada antes de o rollout começar.
+        correta: false
+        explicacao: O Kubernetes não confere a existência da imagem antes de criar o Pod.
+    - enunciado: Por que a API continuou respondendo durante a atualização para a imagem inexistente?
+      alternativas:
+      - texto: Porque o `maxUnavailable` igual a zero manteve as duas réplicas antigas no ar.
+        correta: true
+        explicacao: O controlador não remove Pod antigo enquanto o novo não fica pronto.
+      - texto: Porque o Kubernetes baixou a imagem de um registro alternativo.
+        correta: false
+        explicacao: A tag não existe em lugar nenhum e o Pod novo ficou em `ImagePullBackOff`.
+      - texto: Porque o HPA aumentou o número de réplicas durante a falha.
+        correta: false
+        explicacao: O HPA do kind básico não tem métrica disponível.
+    - enunciado: O que o `kubectl rollout undo` não desfaz?
+      alternativas:
+      - texto: Efeitos já gravados pela versão nova em banco, mensagens ou integrações.
+        correta: true
+        explicacao: Migração de dados exige compatibilidade de ida e volta ou procedimento separado.
+      - texto: A troca da imagem no Deployment.
+        correta: false
+        explicacao: Devolver a imagem anterior é justamente o que o rollback faz.
+      - texto: O número de réplicas declarado na revisão anterior.
+        correta: false
+        explicacao: A revisão anterior volta com a quantidade de réplicas que tinha.
+    - enunciado: Por que duas réplicas no cluster kind não demonstram tolerância a falha de zona?
+      alternativas:
+      - texto: Porque o cluster local tem um único nó e as duas réplicas caem juntas com ele.
+        correta: true
+        explicacao: Tolerar falha de zona exige réplicas em domínios de falha distintos.
+      - texto: Porque o kind limita cada Deployment a uma réplica efetiva.
+        correta: false
+        explicacao: As duas réplicas existem e atendem, só que no mesmo nó.
+      - texto: Porque o Service só encaminha tráfego a um Pod por vez.
+        correta: false
+        explicacao: O Service distribui o tráfego entre todos os Pods prontos.
+  - tipo: resumo
+  - tipo: checklist
+    titulo: Para revisar depois da aula
+    itens:
+    - Ler a seção Contêiner, imagem e orquestração da página de conceitos do Módulo 6.
+    - Reler a separação entre prontidão e vitalidade no deployment.yaml linha a linha da oficina.
+    - Comparar a atualização bloqueada da ODA com o incidente descrito no estudo de caso do módulo.
+    - Executar o laboratório completo da oficina de ferramentas, incluindo as variações para o PowerShell.
+  - tipo: faixa
+    estilo: dica
+    titulo: 📚 No material oficial
+    texto: Os links abaixo levam às seções do material oficial cobertas pelas perguntas.
+    links:
+    - rotulo: Material oficial · Contêiner, imagem e orquestração
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#conteiner-imagem-e-orquestracao
+    - rotulo: Material oficial · O estado futuro desejado
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#o-estado-futuro-desejado
+    - rotulo: Material oficial · Prontidão e vitalidade
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#prontidao-e-vitalidade
+    - rotulo: Material oficial · Resiliência, rollout e rollback
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/padroes-e-decisoes/#resiliencia-rollout-e-rollback
+    - rotulo: Material oficial · Região, zona e fronteiras de falha
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/conceitos/#regiao-zona-e-fronteiras-de-falha
+    - rotulo: Material oficial · Passo 3, o cluster local com kind
+      url: https://marco-mendes.github.io/arquitetura-software/modulo-6-nuvem/oficina-de-ferramentas/#passo-3-o-cluster-local-com-kind

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const ODAS = ['oda-01', 'oda-02', 'oda-03', 'oda-04', 'oda-05', 'oda-06', 'oda-07', 'oda-08', 'oda-09', 'oda-10'];
+const ODAS = ['oda-01', 'oda-02', 'oda-03', 'oda-04', 'oda-05', 'oda-06', 'oda-07', 'oda-08', 'oda-09', 'oda-10', 'oda-11', 'oda-12', 'oda-13'];
 const ABAS = ['objetivo', 'conceitos', 'laboratorio', 'verificacao'];
 
 function vigiarErros(page) {
@@ -48,7 +48,7 @@ test('oda-03: o terminal simulado reproduz o NOT_FOUND do gRPC', async ({ page }
   await expect(painel.locator('.terminal__tela').nth(1)).toContainText('NOT_FOUND');
 });
 
-const DIAGRAMAS_CONCEITOS = { 'oda-03': 1, 'oda-04': 1, 'oda-05': 1, 'oda-06': 1, 'oda-07': 1, 'oda-08': 2, 'oda-09': 3, 'oda-10': 1 };
+const DIAGRAMAS_CONCEITOS = { 'oda-03': 1, 'oda-04': 1, 'oda-05': 1, 'oda-06': 1, 'oda-07': 1, 'oda-08': 2, 'oda-09': 3, 'oda-10': 1, 'oda-11': 1, 'oda-12': 3, 'oda-13': 2 };
 
 for (const [oda, quantidade] of Object.entries(DIAGRAMAS_CONCEITOS)) {
   test(`${oda}: os diagramas da aba Conceitos viram SVG`, async ({ page }) => {
@@ -122,4 +122,22 @@ test('oda-10: o terminal emulado mostra o aviso de saída emulada e a reentrega 
   await campo.fill('docker compose run --rm cliente');
   await campo.press('Enter');
   await expect(painel.locator('.terminal__tela').nth(2)).toContainText('[5] Falha antes do commit e reentrega');
+});
+
+test('oda-11: o terminal simulado reproduz a escrita condicional da réplica B', async ({ page }) => {
+  await page.goto('/oda-11/#laboratorio');
+  const painel = page.locator('#painel-laboratorio');
+  const campo = painel.getByLabel('Digite um comando').nth(1);
+  await campo.fill('python demo_estado_externo.py');
+  await campo.press('Enter');
+  await expect(painel.locator('.terminal__tela').nth(1)).toContainText('nenhum protocolo novo');
+});
+
+test('oda-12: o terminal simulado reproduz o desvio de evt-202 para a DLQ', async ({ page }) => {
+  await page.goto('/oda-12/#laboratorio');
+  const painel = page.locator('#painel-laboratorio');
+  const campo = painel.getByLabel('Digite um comando').nth(2);
+  await campo.fill('python demo_dlq.py');
+  await campo.press('Enter');
+  await expect(painel.locator('.terminal__tela').nth(2)).toContainText('na DLQ: 1');
 });
