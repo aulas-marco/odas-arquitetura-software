@@ -206,9 +206,11 @@ abas:
     id: D-02
     tipo_diagrama: Fluxo
     titulo: Da imagem às réplicas atrás do Service
-    mermaid: "flowchart LR\n    DF[\"Dockerfile\"] --> I[\"imagem<br/>hospital-api:1.0.0\"]\n    I --> C[\"contêiner com<br/>docker\
-      \ run\"]\n    I --> K[\"kind load<br/>cluster hospital-local\"]\n    K --> D[\"Deployment<br/>2 réplicas\"]\n    D -->\
-      \ P1[\"Pod A\"]\n    D --> P2[\"Pod B\"]\n    S[\"Service<br/>127.0.0.1:18080\"] --> P1\n    S --> P2"
+    svg: figuras/imagem-replicas.svg
+    leitura: O Dockerfile produz a imagem hospital-api:1.0.0. A mesma imagem pode rodar como contêiner avulso com docker run
+      ou ser carregada no cluster hospital-local com kind load. Dentro do cluster, o Deployment mantém duas réplicas da imagem,
+      os Pods A e B. O Service, alcançado pelo endereço 127.0.0.1:18080, encaminha as requisições às duas réplicas sem que
+      o cliente saiba quantos Pods existem.
   - tipo: comparativo
     colunas:
     - Docker sozinho
@@ -359,9 +361,11 @@ abas:
     id: D-03
     tipo_diagrama: Fluxo
     titulo: Atualização bloqueada e volta à revisão saudável
-    mermaid: "flowchart TB\n    R1[\"revisão 1<br/>2 Pods com hospital-api:1.0.0\"] --> U[\"kubectl set image<br/>tag inexistente\"\
-      ]\n    U --> N[\"Pod novo em<br/>ImagePullBackOff\"]\n    U --> M[\"maxUnavailable 0<br/>mantém os 2 Pods antigos\"\
-      ]\n    N --> T[\"rollout status<br/>esgota o tempo\"]\n    T --> B[\"kubectl rollout undo\"]\n    B --> R1"
+    svg: figuras/rollout-bloqueado.svg
+    leitura: A revisão 1 tem dois Pods com a imagem hospital-api:1.0.0 atendendo. O comando kubectl set image troca a imagem
+      por uma tag inexistente e produz dois efeitos ao mesmo tempo. O Pod novo fica em ImagePullBackOff porque o download
+      da imagem falha. Por isso o rollout status esgota o tempo, enquanto maxUnavailable igual a 0 mantém os dois Pods antigos
+      no ar. O comando kubectl rollout undo devolve o Deployment à revisão 1 sem que o serviço tenha caído.
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial

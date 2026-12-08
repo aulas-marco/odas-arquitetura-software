@@ -83,7 +83,8 @@ abas:
     texto: O código desta ODA está na pasta `codigo/oda-10/` do repositório `odas-arquitetura-software`, que quem concluiu
       o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. O laboratório usa Docker para executar o broker
       e o script, que roda num contêiner com a biblioteca do Kafka já instalada. A instalação do Docker é opcional e segue
-      a página de preparação do Docker do Módulo 0, porque o Laboratório também mostra a saída emulada de cada passo. O botão Ver no GitHub de cada trecho exibido nas abas abre o arquivo no navegador.
+      a página de preparação do Docker do Módulo 0, porque o Laboratório também mostra a saída emulada de cada passo. O botão
+      Ver no GitHub de cada trecho exibido nas abas abre o arquivo no navegador.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
@@ -94,7 +95,8 @@ abas:
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
-    texto: Os links abaixo levam às seções do Módulo 5 cobertas por esta ODA. A página Padrões e decisões reproduz as seções [2] a [7] da saída do script.
+    texto: Os links abaixo levam às seções do Módulo 5 cobertas por esta ODA. A página Padrões e decisões reproduz as seções
+      [2] a [7] da saída do script.
     links:
     - rotulo: Material oficial · Tecnologias de mensageria
       url: https://marco-mendes.github.io/arquitetura-software/modulo-5-eventos/conceitos/#tecnologias-de-mensageria
@@ -133,10 +135,12 @@ abas:
     id: D-01
     tipo_diagrama: Fluxo
     titulo: Contêineres e tópicos da ODA 10
-    mermaid: "flowchart TB\n    C[\"contêiner cliente<br/>verificar_kafka.py\"] <-->|\"publica e consome<br/>chave patient_id\"\
-      | K\n    K[\"broker Kafka 4.2.2<br/>kafka:9092\"] --> T[\"hospital.resultados.v1<br/>3 partições\"]\n    K --> R[\"\
-      hospital.resultados.<br/>reentrega.v1<br/>1 partição\"]\n    K --> D[\"hospital.resultados.<br/>v1.dlq<br/>1 partição\"\
-      ]"
+    svg: figuras/conteineres-e-topicos.svg
+    leitura: O Docker Compose executa dois contêineres na rede interna eventos-net do computador do aluno. O contêiner cliente
+      roda o script verificar_kafka.py com a biblioteca confluent-kafka e publica e consome eventos com a chave patient_id.
+      O contêiner kafka roda a imagem apache/kafka:4.2.2 em modo KRaft, com um único processo que é broker e controlador no
+      endereço kafka:9092. O broker guarda o tópico hospital.resultados.v1 com três partições e os tópicos hospital.resultados.reentrega.v1
+      e hospital.resultados.v1.dlq com uma partição cada, sem publicar nenhuma porta no computador do aluno.
   - tipo: conceito
     titulo: Broker em modo KRaft
     texto: O modo KRaft dispensa o serviço externo ZooKeeper, porque o próprio Kafka coordena o cluster. O contêiner desta
@@ -319,8 +323,8 @@ abas:
   titulo: Laboratório
   blocos:
   - tipo: legenda
-    texto: O Laboratório executa o broker Kafka com Docker ou percorre a saída emulada do mesmo roteiro.
-      Nenhum arquivo precisa ser alterado durante os 12 minutos previstos para a aba.
+    texto: O Laboratório executa o broker Kafka com Docker ou percorre a saída emulada do mesmo roteiro. Nenhum arquivo precisa
+      ser alterado durante os 12 minutos previstos para a aba.
   - tipo: glossario
     titulo: 📘 Conceitos usados nesta aba
     texto: Os termos técnicos desta aba estão explicados abaixo na ordem em que aparecem.
@@ -332,7 +336,8 @@ abas:
       definicao: O Docker executa aplicações em contêineres isolados. O comando `docker compose` inicia e encerra de uma vez
         os contêineres declarados no `compose.yml`.
     - termo: Saída emulada
-      definicao: Saída do roteiro com Docker reproduzida pelos terminais desta aba, para quem não tem o Docker instalado no computador.
+      definicao: Saída do roteiro com Docker reproduzida pelos terminais desta aba, para quem não tem o Docker instalado no
+        computador.
     - termo: Broker
       definicao: Processo do Kafka que grava as mensagens nas partições e as entrega aos consumidores.
     - termo: Partição e offset
@@ -362,8 +367,9 @@ abas:
     estilo: dica
     titulo: 🐳 Execução com Docker ou saída emulada
     texto: Com Docker instalado, os comandos dos passos são digitados no terminal do computador e a saída obtida pode ser
-      comparada com a dos terminais emulados. Sem Docker, os botões dos terminais emulados exibem a saída do mesmo roteiro na mesma ordem. O script roda dentro do contêiner `cliente`, de modo que o
-      computador dispensa o Python e a biblioteca do Kafka.
+      comparada com a dos terminais emulados. Sem Docker, os botões dos terminais emulados exibem a saída do mesmo roteiro
+      na mesma ordem. O script roda dentro do contêiner `cliente`, de modo que o computador dispensa o Python e a biblioteca
+      do Kafka.
     links:
     - rotulo: 'Módulo 0: preparação do Docker'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/docker/

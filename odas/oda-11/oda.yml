@@ -82,7 +82,7 @@ abas:
     - Explicar por que duas réplicas da API atendem o mesmo paciente quando o estado fica numa tabela gerenciada.
     - Descrever como a escrita condicional recusa a segunda gravação da mesma solicitação.
     - Relacionar o Parameter Store e o Secrets Manager ao fator 3 dos doze fatores.
-    - Reconhecer o que o Moto simula e o que ele não reproduz.
+    - Reconhecer como o Moto simula as APIs da AWS dentro do processo Python.
   - tipo: faixa
     estilo: dica
     titulo: 🧭 Como ter o código na sua máquina
@@ -154,8 +154,7 @@ abas:
       saia, o Moto a desvia para uma implementação em Python. Essa implementação guarda buckets, tabelas, parâmetros e segredos
       na memória do processo e devolve a resposta que a AWS devolveria. O desvio vale enquanto a função marcada com `@mock_aws`
       está em execução. Quando ela termina, o estado simulado é apagado, por isso cada programa começa do zero e produz sempre
-      a mesma saída. O Moto reproduz o contrato das APIs. Latência, limites de cota, cobrança e permissões do IAM ficam de
-      fora da simulação.
+      a mesma saída.
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-11/alo_mundo.py
@@ -210,9 +209,11 @@ abas:
     id: D-02
     tipo_diagrama: Fluxo
     titulo: Quem opera cada parte do laudo no S3
-    mermaid: "flowchart LR\n    R[\"Resultados<br/>chama a API\"] --> B[\"bucket hospital-laudos<br/>disco, réplica e durabilidade<br/>com\
-      \ o provedor\"]\n    E[\"equipe<br/>bloqueio de acesso público<br/>prazo do link\"] --> B\n    B --> L[\"link temporário<br/>300\
-      \ segundos\"]\n    L --> P[\"paciente\"]"
+    svg: figuras/laudo-s3.svg
+    leitura: Resultados chama a API do S3 para guardar o laudo no bucket hospital-laudos. O bucket fica dentro da fronteira
+      operada pelo provedor, que responde pelo disco, pela réplica e pela durabilidade. A equipe fica fora dessa fronteira
+      e configura o bloqueio de acesso público e o prazo do link. O bucket gera um link temporário para um único objeto, válido
+      por 300 segundos, que o paciente abre pelo portal sem receber acesso ao bucket.
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-11/alo_mundo.py
@@ -628,17 +629,17 @@ abas:
       - texto: A versão anterior do segredo é apagada imediatamente.
         correta: false
         explicacao: A saída mostrou duas versões guardadas.
-    - enunciado: O que o Moto não reproduz?
+    - enunciado: Onde o Moto guarda os buckets, as tabelas e os segredos simulados?
       alternativas:
-      - texto: Latência, cotas e cobrança da AWS.
+      - texto: Na memória do processo Python, apagada quando a função marcada com @mock_aws termina.
         correta: true
-        explicacao: Ele reproduz o contrato das APIs dentro do processo.
-      - texto: As chamadas do boto3 ao S3 e ao DynamoDB.
+        explicacao: Por isso cada programa começa do zero e produz sempre a mesma saída.
+      - texto: Numa conta da AWS criada para o aluno.
         correta: false
-        explicacao: Essas chamadas são exatamente o que ele simula.
-      - texto: A gravação e a leitura de objetos.
+        explicacao: Nenhuma chamada sai da máquina, porque as credenciais usadas são falsas.
+      - texto: Num contêiner Docker iniciado pelo programa.
         correta: false
-        explicacao: O laboratório gravou e leu o laudo pela API simulada.
+        explicacao: O Moto roda como biblioteca dentro do processo, sem Docker.
   - tipo: resumo
   - tipo: checklist
     titulo: Para revisar depois da aula

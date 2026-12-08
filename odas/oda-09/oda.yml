@@ -94,7 +94,8 @@ abas:
     titulo: 🧭 Como ter o código na sua máquina
     texto: O código desta ODA está na pasta `codigo/oda-09/` do repositório `odas-arquitetura-software`, que quem concluiu
       o Módulo 0 já tem clonado e atualiza com `git pull` dentro da pasta dele. Os programas usam só a biblioteca padrão do
-      Python 3 e dispensam Docker e instalação de pacotes. O botão Ver no GitHub de cada trecho exibido nas abas abre o arquivo no navegador.
+      Python 3 e dispensam Docker e instalação de pacotes. O botão Ver no GitHub de cada trecho exibido nas abas abre o arquivo
+      no navegador.
     links:
     - rotulo: 'Módulo 0: preparação do ambiente'
       url: https://aulas-marco.github.io/odas-arquitetura-software/modulo-0/
@@ -179,8 +180,11 @@ abas:
     id: D-01
     tipo_diagrama: Fluxo
     titulo: Um evento do produtor ao consumidor
-    mermaid: "flowchart LR\n    R[\"Resultados<br/>produtor\"] --> T[\"tópico<br/>hospital.resultados.v1<br/>E-101 no offset\
-      \ 0\"]\n    T --> F[\"Faturamento<br/>consumidor\"]\n    F --> C[\"commit<br/>do offset 0\"]"
+    svg: figuras/alo-mundo.svg
+    leitura: O produtor Resultados publica o evento do exame E-101 no tópico hospital.resultados.v1, que tem uma única partição.
+      O tópico grava o evento no offset 0 da partição 0, de onde o consumidor Faturamento o lê para registrar a cobrança do
+      exame. Em seguida Faturamento confirma a leitura com o commit do offset 0. O registro continua gravado no tópico depois
+      da leitura, porque ler um registro não o apaga da partição.
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-09/alo_mundo.py
@@ -245,9 +249,11 @@ abas:
     id: D-02
     tipo_diagrama: Fluxo
     titulo: Um tópico de três partições lido por dois grupos
-    mermaid: "flowchart LR\n    R[\"Resultados<br/>chave patient_id\"] --> P0[\"partição 0<br/>P-01\"]\n    R --> P1[\"partição\
-      \ 1<br/>P-03\"]\n    R --> P2[\"partição 2<br/>P-02\"]\n    P0 --> F[\"grupo faturamento<br/>offsets próprios\"]\n \
-      \   P1 --> F\n    P2 --> F\n    P0 --> N[\"grupo notificacao<br/>offsets próprios\"]\n    P1 --> N\n    P2 --> N"
+    svg: figuras/particoes-e-grupos.svg
+    leitura: Resultados publica seis eventos no tópico hospital.resultados.v1 usando a chave patient_id. A partição 0 recebe
+      os exames E-101, E-103 e E-106 do paciente P-01 nos offsets 0, 1 e 2. A partição 1 recebe o exame E-104 do paciente
+      P-03 e a partição 2 recebe os exames E-102 e E-105 do paciente P-02. Os grupos faturamento e notificacao leem as três
+      partições, cada um com os próprios offsets confirmados, por isso cada grupo recebe os seis eventos.
   - tipo: conceito
     titulo: Grupo de consumidores e commit
     texto: Um grupo de consumidores é o conjunto de processos que dividem a leitura de um tópico em nome de uma mesma capacidade.
@@ -279,17 +285,19 @@ abas:
       texto: O offset confirmado aponta para o próximo registro.
   - tipo: conceito
     titulo: Entrega pelo menos uma vez
-    texto: A entrega pelo menos uma vez admite repetição. O consumidor recebe a mensagem, grava
-      o efeito e pode cair antes de confirmar, situação em que o broker não tem como saber que a gravação ocorreu e entrega
-      a mensagem de novo. A repetição decorre da decisão de não perder trabalho diante de falhas ambíguas. Por isso Faturamento
-      trata a repetição no próprio banco, com a tabela `processed_events`.
+    texto: A entrega pelo menos uma vez admite repetição. O consumidor recebe a mensagem, grava o efeito e pode cair antes
+      de confirmar, situação em que o broker não tem como saber que a gravação ocorreu e entrega a mensagem de novo. A repetição
+      decorre da decisão de não perder trabalho diante de falhas ambíguas. Por isso Faturamento trata a repetição no próprio
+      banco, com a tabela `processed_events`.
   - tipo: diagrama
     id: D-03
     tipo_diagrama: Sequência
     titulo: Queda entre o efeito e o commit
-    mermaid: "flowchart TB\n    A[\"lê E-102 no offset 1\"] --> B[\"registra a cobrança de E-102\"]\n    B --> C[\"processo\
-      \ cai<br/>sem commit do offset 1\"]\n    C --> D[\"novo consumidor no mesmo grupo<br/>lê a partir do offset 1\"]\n \
-      \   D --> E[\"recebe E-102 outra vez\"]"
+    svg: figuras/queda-antes-do-commit.svg
+    leitura: Na partição do paciente P-01, o exame E-101 ocupa o offset 0 e já foi confirmado pelo grupo faturamento. Os exames
+      E-102 e E-103 ocupam os offsets 1 e 2. O consumidor lê E-102 no offset 1 e registra a cobrança de E-102. O processo
+      cai antes do commit do offset 1, por isso um novo consumidor do mesmo grupo volta a ler a partir do offset 1 e recebe
+      E-102 outra vez.
   - tipo: conceito
     titulo: Idempotência na mesma transação
     texto: Idempotência significa que aplicar a mesma ocorrência mais de uma vez tem o mesmo efeito de negócio observável
@@ -598,8 +606,8 @@ abas:
       e o atraso do grupo voltou a zero.
   - tipo: faixa
     estilo: quebra
-    texto: A DLQ não corrige o contrato. A DLQ sem responsável, alerta e procedimento de decisão
-      passa a guardar falhas que ninguém examina.
+    texto: A DLQ não corrige o contrato. A DLQ sem responsável, alerta e procedimento de decisão passa a guardar falhas que
+      ninguém examina.
   - tipo: faixa
     estilo: erro
     sintoma: 'O terminal mostra `python: command not found` ou abre a loja da Microsoft.'

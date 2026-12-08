@@ -150,9 +150,12 @@ abas:
     id: D-02
     tipo_diagrama: Fluxo
     titulo: Um laudo enviado aciona a função
-    mermaid: "flowchart LR\n    R[\"Resultados<br/>envia o laudo\"] --> B[\"bucket S3<br/>hospital-laudos\"]\n    B -->|aviso\
-      \ de objeto criado| Q[\"fila SQS<br/>hospital-laudos-recebidos\"]\n    Q -->|gatilho| F[\"função<br/>registrar_laudo\"\
-      ]\n    F --> T[\"tabela DynamoDB<br/>hospital-controle-laudos\"]"
+    svg: figuras/pipeline-laudo.svg
+    leitura: Cinco cartões ligados da esquerda para a direita mostram o caminho do laudo. Resultados envia o laudo ao bucket
+      hospital-laudos do S3, que publica um aviso de objeto criado na fila laudos-recebidos do SQS. O gatilho entrega o aviso
+      à função registrar_laudo, que grava o laudo na tabela controle-laudos do DynamoDB. Uma chave sob bucket, fila e tabela
+      marca os serviços simulados pelo Moto nesta ODA, enquanto a chave acima da função indica que o tratador registrar_laudo
+      é código escrito pela equipe.
   - tipo: conceito
     titulo: O gatilho entre a fila e a função
     texto: Na AWS quem lê a fila e chama a função é o próprio serviço Lambda, por meio do mapeamento de origem de eventos.
@@ -233,9 +236,11 @@ abas:
     id: D-03
     tipo_diagrama: Fluxo
     titulo: Fan-out do tópico para duas filas
-    mermaid: "flowchart LR\n    R[\"Resultados\"] --> S[\"tópico SNS<br/>hospital-resultados-disponiveis\"]\n    S --> QF[\"\
-      fila<br/>hospital-faturamento\"]\n    S --> QN[\"fila<br/>hospital-notificacao\"]\n    QF -->|gatilho| FF[\"função faturamento\"\
-      ]\n    QN -->|gatilho| FN[\"função notificacao\"]"
+    svg: figuras/fanout.svg
+    leitura: Resultados publica cada evento uma única vez no tópico hospital-resultados-disponiveis do SNS. O tópico entrega
+      uma cópia a cada assinatura, de modo que a fila hospital-faturamento e a fila hospital-notificacao recebem o mesmo evento.
+      Cada fila tem o próprio gatilho e aciona a própria função, faturamento ou notificacao. A indisponibilidade de uma função
+      deixa as mensagens dela guardadas na própria fila sem atrasar a outra.
   - tipo: editor
     rotulo: arquivo
     caminho: codigo/oda-12/funcoes/consumidores.py
@@ -314,8 +319,11 @@ abas:
     id: D-04
     tipo_diagrama: Fluxo
     titulo: Do terceiro recebimento sem sucesso à DLQ
-    mermaid: "flowchart TB\n    A[\"evt-202 sem exam_id\"] --> B[\"recebimentos 1, 2 e 3<br/>a função falha\"]\n    B -->\
-      \ C[\"maxReceiveCount 3 atingido\"]\n    C --> D[\"o SQS move a mensagem<br/>para hospital-faturamento-dlq\"]"
+    svg: figuras/dlq.svg
+    leitura: O evento evt-202 chega sem exam_id à fila hospital-faturamento. A função faturamento recebe a mensagem e falha,
+      de modo que a mensagem volta à fila quando o prazo de visibilidade acaba. Isso se repete nos recebimentos 1, 2 e 3.
+      Na quarta tentativa de entrega o limite maxReceiveCount igual a 3 já foi atingido. O SQS então move a mensagem para
+      a fila hospital-faturamento-dlq com o corpo original, sem que a função tenha código de nova tentativa.
   - tipo: faixa
     estilo: dica
     titulo: 📚 No material oficial
@@ -635,9 +643,9 @@ abas:
       - texto: Porque a imagem atual do LocalStack exige conta registrada e token de autenticação, mesmo no plano gratuito.
         correta: true
         explicacao: O Moto roda como biblioteca Python, sem cadastro em serviço externo.
-      - texto: Porque o Moto reproduz a latência e as cotas da AWS com fidelidade.
+      - texto: Porque o Moto é o emulador oficial mantido pela AWS.
         correta: false
-        explicacao: O Moto não mede latência nem cota. O comportamento sob carga depende de um ambiente real.
+        explicacao: O Moto é uma biblioteca de código aberto mantida pela comunidade.
       - texto: Porque o Moto executa funções do AWS Lambda sem Docker.
         correta: false
         explicacao: O Moto não executa funções sem Docker. Por isso a ODA usa o arquivo gatilho.py.
